@@ -1,0 +1,15 @@
+{
+  "name": "@aml-dd/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aml-dd/db": "workspace:*",
+    "@aml-dd/workflow": "workspace:*"
+  }
+}

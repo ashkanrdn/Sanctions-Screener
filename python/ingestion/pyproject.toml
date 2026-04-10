@@ -1,0 +1,9 @@
+[project]
+name = "aml-dd-ingestion"
+version = "0.1.0"
+description = "Python ingestion utilities for AML/DD MVP"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

@@ -1,0 +1,11 @@
+.DS_Store
+.env
+.next/
+.omx/hud-config.json
+.omx/logs/
+.omx/metrics.json
+.omx/setup-scope.json
+.omx/state/
+node_modules/
+packages/db/prisma/dev.db
+**/*.tsbuildinfo

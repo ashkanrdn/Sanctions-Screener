@@ -1,0 +1,24 @@
+{
+  "name": "@aml-dd/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "db:push": "tsx src/db-push.ts",
+    "prisma:generate": "prisma generate --schema prisma/schema.prisma",
+    "prisma:validate": "prisma validate --schema prisma/schema.prisma",
+    "seed": "tsx src/seed.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aml-dd/contracts": "workspace:*",
+    "@prisma/adapter-better-sqlite3": "^7.7.0",
+    "@prisma/client": "^7.7.0",
+    "dotenv": "^17.2.3",
+    "better-sqlite3": "^11.10.0"
+  },
+  "devDependencies": {
+    "prisma": "^7.7.0"
+  }
+}

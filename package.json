@@ -1,0 +1,30 @@
+{
+  "name": "aml-dd-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.30.2",
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "dev:web": "pnpm --filter @aml-dd/web dev",
+    "dev:worker": "pnpm --filter @aml-dd/worker dev",
+    "db:push": "pnpm --filter @aml-dd/db db:push",
+    "db:generate": "pnpm --filter @aml-dd/db prisma:generate",
+    "lint": "eslint .",
+    "seed:db": "pnpm --filter @aml-dd/db seed",
+    "test": "vitest run",
+    "typecheck": "pnpm -r --if-present typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.36.0",
+    "@next/eslint-plugin-next": "^16.2.3",
+    "@types/node": "^24.5.2",
+    "@types/react": "^19.1.13",
+    "@types/react-dom": "^19.1.9",
+    "eslint": "^9.36.0",
+    "globals": "^16.4.0",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.44.1",
+    "vitest": "^3.2.4"
+  }
+}
