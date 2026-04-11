@@ -5,6 +5,7 @@
   "packageManager": "pnpm@10.30.2",
   "scripts": {
     "build": "pnpm -r --if-present build",
+    "dev": "concurrently -k -n web,worker -c blue,green \"pnpm --filter @aml-dd/web dev --hostname 127.0.0.1 --port 3010\" \"pnpm --filter @aml-dd/worker dev\"",
     "dev:web": "pnpm --filter @aml-dd/web dev",
     "dev:worker": "pnpm --filter @aml-dd/worker dev",
     "db:push": "pnpm --filter @aml-dd/db db:push",
@@ -21,6 +22,7 @@
     "@types/node": "^24.5.2",
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
+    "concurrently": "^9.2.1",
     "eslint": "^9.36.0",
     "globals": "^16.4.0",
     "tsx": "^4.20.5",
