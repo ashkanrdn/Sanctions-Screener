@@ -1,0 +1,71 @@
+{
+  "screeningProfileLabel": "OFAC SDN + CONS + BIS Denied Persons + US Trade CSL (policy.v3 opt-in)",
+  "sources": [
+    {
+      "id": "ofac-sdn",
+      "name": "OFAC Specially Designated Nationals (SDN)",
+      "jurisdiction": "US",
+      "officialUrl": "https://ofac.treasury.gov/sanctions-list-service",
+      "updateCadence": "daily",
+      "datasetKey": "us_ofac_sdn",
+      "active": true,
+      "resources": ["targets.nested.json", "targets.simple.csv", "source.xml"],
+      "includeSource": false
+    },
+    {
+      "id": "ofac-cons",
+      "name": "OFAC Consolidated Sanctions List (CONS)",
+      "jurisdiction": "US",
+      "officialUrl": "https://ofac.treasury.gov/sanctions-list-service",
+      "updateCadence": "daily",
+      "datasetKey": "us_ofac_cons",
+      "active": true,
+      "resources": ["targets.nested.json", "targets.simple.csv", "source.xml"],
+      "includeSource": false
+    },
+    {
+      "id": "opensanctions-sanctions",
+      "name": "OpenSanctions Combined Sanctions",
+      "jurisdiction": "MULTI",
+      "officialUrl": "https://www.opensanctions.org/datasets/sanctions/",
+      "updateCadence": "daily",
+      "datasetKey": "sanctions",
+      "active": false,
+      "resources": ["targets.nested.json", "targets.simple.csv"],
+      "includeSource": false
+    },
+    {
+      "id": "opensanctions-default",
+      "name": "OpenSanctions Default Collection",
+      "jurisdiction": "MULTI",
+      "officialUrl": "https://www.opensanctions.org/datasets/default/",
+      "updateCadence": "daily",
+      "datasetKey": "default",
+      "active": false,
+      "resources": ["targets.nested.json", "targets.simple.csv"],
+      "includeSource": false
+    },
+    {
+      "id": "us-trade-csl",
+      "name": "US Consolidated Screening List (CSL)",
+      "jurisdiction": "US",
+      "officialUrl": "https://www.trade.gov/consolidated-screening-list",
+      "updateCadence": "daily",
+      "datasetKey": "us_trade_csl",
+      "active": false,
+      "resources": ["targets.nested.json", "targets.simple.csv"],
+      "includeSource": true
+    },
+    {
+      "id": "us-bis-denied",
+      "name": "US BIS Denied Persons List",
+      "jurisdiction": "US",
+      "officialUrl": "https://www.bis.doc.gov/index.php/policy-guidance/lists-of-parties-of-concern/denied-persons-list",
+      "updateCadence": "weekly",
+      "datasetKey": "us_bis_denied",
+      "active": false,
+      "resources": ["targets.nested.json", "targets.simple.csv"],
+      "includeSource": true
+    }
+  ]
+}
