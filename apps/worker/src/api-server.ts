@@ -3,25 +3,41 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { createTavilyClientFromEnv } from "@aml-dd/connectors";
 import { createRedisAgentMemoryClientFromEnv } from "@aml-dd/memory";
 import {
+  applyLeadAction,
+  applyFindingDisposition,
   createCaseFromInput,
   getCaseReviewData,
   getReviewSummary,
   listCaseEvents,
   listCases,
   startCase,
-  cancelCase
+  cancelCase,
+  submitAnalystReviewDecision
 } from "../../web/src/server/cases/service";
+import { createReport, getLatestReport, prisma } from "@aml-dd/db";
+
+import { generateCaseReport } from "./jobs/report-generator";
+
+import type { PrismaDb } from "../../web/src/server/cases/serializers";
 
 const apiOrigin = "http://127.0.0.1:4010";
 
-export function startApiServer() {
+export function startApiServer(options: {
+  db?: PrismaDb;
+  host?: string;
+  port?: number;
+} = {}) {
+  const db = options.db ?? prisma;
+  const host = options.host ?? "127.0.0.1";
+  const port = options.port ?? 4010;
+
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url ?? "/", apiOrigin);
       const method = request.method ?? "GET";
 
       if (method === "GET" && url.pathname === "/cases") {
-        return writeJson(response, 200, { cases: await listCases() });
+        return writeJson(response, 200, { cases: await listCases(db) });
       }
 
       if (method === "GET" && url.pathname === "/integrations/status") {
@@ -33,7 +49,7 @@ export function startApiServer() {
 
       if (method === "POST" && url.pathname === "/cases") {
         const body = await readJson(request);
-        return writeJson(response, 201, await createCaseFromInput(body));
+        return writeJson(response, 201, await createCaseFromInput(body, db));
       }
 
       const detailMatch = url.pathname.match(/^\/cases\/([^/]+)$/);
@@ -43,7 +59,7 @@ export function startApiServer() {
           return writeJson(response, 400, { error: "Missing case id" });
         }
 
-        const data = await getCaseReviewData(caseId);
+        const data = await getCaseReviewData(caseId, db);
         if (!data) {
           return writeJson(response, 404, { error: "Case not found" });
         }
@@ -58,7 +74,7 @@ export function startApiServer() {
           return writeJson(response, 400, { error: "Missing case id" });
         }
 
-        return writeJson(response, 200, { caseRecord: await startCase(caseId) });
+        return writeJson(response, 200, { caseRecord: await startCase(caseId, db) });
       }
 
       const cancelMatch = url.pathname.match(/^\/cases\/([^/]+)\/cancel$/);
@@ -69,7 +85,7 @@ export function startApiServer() {
         }
 
         return writeJson(response, 200, {
-          caseRecord: await cancelCase(caseId)
+          caseRecord: await cancelCase(caseId, db)
         });
       }
 
@@ -81,7 +97,7 @@ export function startApiServer() {
         }
 
         return writeJson(response, 200, {
-          events: await listCaseEvents(caseId)
+          events: await listCaseEvents(caseId, db)
         });
       }
 
@@ -92,12 +108,59 @@ export function startApiServer() {
           return writeJson(response, 400, { error: "Missing case id" });
         }
 
-        const summary = await getReviewSummary(caseId);
+        const summary = await getReviewSummary(caseId, db);
         if (!summary) {
           return writeJson(response, 404, { error: "Case not found" });
         }
 
         return writeJson(response, 200, summary);
+      }
+
+      const findingDispositionMatch = url.pathname.match(
+        /^\/cases\/([^/]+)\/findings\/([^/]+)\/disposition$/
+      );
+      if (method === "POST" && findingDispositionMatch) {
+        const caseId = findingDispositionMatch[1];
+        const findingId = findingDispositionMatch[2];
+        if (!caseId || !findingId) {
+          return writeJson(response, 400, { error: "Missing case id or finding id" });
+        }
+
+        const body = await readJson(request);
+        return writeJson(
+          response,
+          200,
+          await applyFindingDisposition(caseId, findingId, body, db)
+        );
+      }
+
+      const leadActionMatch = url.pathname.match(
+        /^\/cases\/([^/]+)\/leads\/([^/]+)\/action$/
+      );
+      if (method === "POST" && leadActionMatch) {
+        const caseId = leadActionMatch[1];
+        const leadId = leadActionMatch[2];
+        if (!caseId || !leadId) {
+          return writeJson(response, 400, { error: "Missing case id or lead id" });
+        }
+
+        const body = await readJson(request);
+        return writeJson(response, 200, await applyLeadAction(caseId, leadId, body, db));
+      }
+
+      const analystReviewMatch = url.pathname.match(/^\/cases\/([^/]+)\/analyst-review$/);
+      if (method === "POST" && analystReviewMatch) {
+        const caseId = analystReviewMatch[1];
+        if (!caseId) {
+          return writeJson(response, 400, { error: "Missing case id" });
+        }
+
+        const body = await readJson(request);
+        return writeJson(
+          response,
+          200,
+          await submitAnalystReviewDecision(caseId, body, db)
+        );
       }
 
       if (method === "POST" && url.pathname === "/integrations/tavily/search") {
@@ -151,6 +214,30 @@ export function startApiServer() {
         return writeJson(response, 200, result);
       }
 
+      const reportsPostMatch = url.pathname.match(/^\/cases\/([^/]+)\/reports$/);
+      if (method === "POST" && reportsPostMatch) {
+        const caseId = reportsPostMatch[1];
+        if (!caseId) {
+          return writeJson(response, 400, { error: "Missing case id" });
+        }
+        const report = await generateCaseReport(db as never, caseId);
+        const created = await createReport(db as never, report);
+        return writeJson(response, 201, created);
+      }
+
+      const reportsLatestMatch = url.pathname.match(/^\/cases\/([^/]+)\/reports\/latest$/);
+      if (method === "GET" && reportsLatestMatch) {
+        const caseId = reportsLatestMatch[1];
+        if (!caseId) {
+          return writeJson(response, 400, { error: "Missing case id" });
+        }
+        const report = await getLatestReport(db as never, caseId);
+        if (!report) {
+          return writeJson(response, 404, { error: "No report found" });
+        }
+        return writeJson(response, 200, report);
+      }
+
       return writeJson(response, 404, { error: "Not found" });
     } catch (error) {
       return writeJson(response, 500, {
@@ -159,8 +246,8 @@ export function startApiServer() {
     }
   });
 
-  server.listen(4010, "127.0.0.1", () => {
-    console.log("[worker-api] listening on http://127.0.0.1:4010");
+  server.listen(port, host, () => {
+    console.log(`[worker-api] listening on http://${host}:${port}`);
   });
 
   return server;
