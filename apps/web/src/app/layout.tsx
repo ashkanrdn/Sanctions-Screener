@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      dir="rtl"
+      dir="ltr"
       className={cn("font-sans", oxanium.variable, jetbrainsMonoHeading.variable)}
     >
       <body className="font-sans antialiased">{children}</body>
