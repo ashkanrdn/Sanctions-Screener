@@ -5,5 +5,8 @@ description = "Python ingestion utilities for AML/DD MVP"
 requires-python = ">=3.12"
 dependencies = []
 
+[project.scripts]
+sync-fixtures = "aml_ingestion.opensanctions.__main__:main"
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]

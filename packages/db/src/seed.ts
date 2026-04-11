@@ -1,5 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
+import { SANCTIONS_SOURCES } from "@aml-dd/connectors";
+
 import { createPrismaClient } from "./prisma";
 
 type SeedDb = PrismaClient | Prisma.TransactionClient;
@@ -40,6 +42,30 @@ export async function seedDefaults(db: SeedDb) {
       }
     }
   });
+
+  // Seed SourceDefinition rows for all known sanctions sources.
+  // Active (OFAC) sources are seeded identically to expansion sources;
+  // "active" is a runtime config concept, not a DB flag.
+  for (const source of SANCTIONS_SOURCES) {
+    await db.sourceDefinition.upsert({
+      where: { id: source.id },
+      update: {
+        name: source.name,
+        sourceType: "sanctions_list",
+        jurisdiction: source.jurisdiction === "MULTI" ? null : source.jurisdiction,
+        officialUrl: source.officialUrl,
+        updateCadence: source.updateCadence
+      },
+      create: {
+        id: source.id,
+        name: source.name,
+        sourceType: "sanctions_list",
+        jurisdiction: source.jurisdiction === "MULTI" ? null : source.jurisdiction,
+        officialUrl: source.officialUrl,
+        updateCadence: source.updateCadence
+      }
+    });
+  }
 }
 
 async function main() {

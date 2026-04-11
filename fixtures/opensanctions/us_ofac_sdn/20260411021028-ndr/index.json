@@ -1,0 +1,113 @@
+{
+  "issue_levels": {},
+  "issue_count": 0,
+  "updated_at": "2026-04-11T02:10:28",
+  "index_url": "https://data.opensanctions.org/datasets/20260411/us_ofac_sdn/index.json",
+  "version": "20260411021028-ndr",
+  "entity_count": 69336,
+  "target_count": 19426,
+  "thing_count": 36801,
+  "last_change": "2026-03-31T13:13:36",
+  "resources": [
+    {
+      "name": "entities.ftm.json",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_ofac_sdn/entities.ftm.json",
+      "checksum": "6478303cd2ba71e38de6be40486e2f90764a2d9a",
+      "mime_type": "application/json+ftm",
+      "title": "FollowTheMoney entities",
+      "size": 49539367,
+      "mime_type_label": "FollowTheMoney Entities",
+      "path": "entities.ftm.json"
+    },
+    {
+      "name": "names.txt",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_ofac_sdn/names.txt",
+      "checksum": "b21a9f7523ada639420c108971741e074226e7ce",
+      "mime_type": "text/plain",
+      "title": "Target names text file",
+      "size": 1401486,
+      "mime_type_label": "Plain text",
+      "path": "names.txt"
+    },
+    {
+      "name": "senzing.json",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_ofac_sdn/senzing.json",
+      "checksum": "3258f456bc47e057f3c41c865cd038fd1be6b1e2",
+      "mime_type": "application/json+senzing",
+      "title": "Senzing entity format",
+      "size": 17843988,
+      "mime_type_label": "json+senzing",
+      "path": "senzing.json"
+    },
+    {
+      "name": "source.xml",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_ofac_sdn/source.xml",
+      "checksum": "d400b8f58ce24518d08c60e8079ba0addf8228e8",
+      "mime_type": "application/xml",
+      "title": "Source data",
+      "size": 122839131,
+      "mime_type_label": "eXtensible Markup Language",
+      "path": "source.xml"
+    },
+    {
+      "name": "targets.nested.json",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_ofac_sdn/targets.nested.json",
+      "checksum": "f8cd6ae3833eede7a5c4e7fb68316982cae79b12",
+      "mime_type": "application/json",
+      "title": "Targets as nested JSON",
+      "size": 76346923,
+      "mime_type_label": "JavaScript Object Notation",
+      "path": "targets.nested.json"
+    },
+    {
+      "name": "targets.simple.csv",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_ofac_sdn/targets.simple.csv",
+      "checksum": "6530a459aa802065fd15e70729f3012a38247d9c",
+      "mime_type": "text/csv",
+      "title": "Targets as simplified CSV",
+      "size": 7251621,
+      "mime_type_label": "Comma-separated table",
+      "path": "targets.simple.csv"
+    }
+  ],
+  "name": "us_ofac_sdn",
+  "title": "US OFAC Specially Designated Nationals (SDN) List",
+  "summary": "The primary United States' sanctions list, specially designated nationals (SDN) part.\n",
+  "description": "As part of its enforcement efforts, OFAC publishes a list of individuals and\ncompanies owned or controlled by, or acting for or on behalf of, targeted\ncountries. It also lists individuals, groups, and entities, such as terrorists\nand narcotics traffickers designated under programs that are not country-specific.\nCollectively, such individuals and companies are called \"Specially Designated\nNationals\" or \"SDNs.\" Their assets are blocked and U.S. persons are generally\nprohibited from dealing with them.\n",
+  "url": "https://www.treasury.gov/resource-center/sanctions/Pages/default.aspx",
+  "tags": [
+    "list.sanction",
+    "juris.us",
+    "issuer.west",
+    "sector.maritime"
+  ],
+  "publisher": {
+    "name": "Office of Foreign Assets Control",
+    "url": "https://www.treasury.gov/",
+    "acronym": "OFAC",
+    "description": "OFAC is a divison of the United States Department of the Treasury that administers and enforces economic and trade sanctions based on US foreign policy and national security goals against targeted foreign countries and regimes, terrorists, international narcotics traffickers, those engaged in activities related to the proliferation of weapons of mass destruction, and other threats to the national security, foreign policy or economy of the United\u200b States.\n",
+    "country": "us",
+    "official": true,
+    "country_label": "United States"
+  },
+  "coverage": {
+    "start": "2015-12-05",
+    "countries": [],
+    "frequency": "daily",
+    "schedule": "0 */2 * * *"
+  },
+  "deprecated": false,
+  "entry_point": "ofac_advanced.py",
+  "disabled": false,
+  "hidden": false,
+  "data": {
+    "url": "https://www.treasury.gov/ofac/downloads/sanctions/1.0/sdn_advanced.xml",
+    "format": "XML"
+  },
+  "type": "source",
+  "last_export": "2026-04-11T02:10:28",
+  "result": "success",
+  "issues_url": "https://data.opensanctions.org/artifacts/us_ofac_sdn/20260411021028-ndr/issues.json",
+  "statistics_url": "https://data.opensanctions.org/artifacts/us_ofac_sdn/20260411021028-ndr/statistics.json",
+  "delta_url": "https://data.opensanctions.org/artifacts/us_ofac_sdn/20260411021028-ndr/delta.json"
+}

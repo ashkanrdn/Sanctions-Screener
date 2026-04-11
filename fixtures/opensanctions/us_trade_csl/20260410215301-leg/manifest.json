@@ -1,0 +1,25 @@
+{
+  "dataset": "us_trade_csl",
+  "version": "20260410215301-leg",
+  "updated_at": "2026-04-10T21:53:01",
+  "last_change": "2026-04-08T00:53:02",
+  "active": false,
+  "index_url": "https://data.opensanctions.org/datasets/latest/us_trade_csl/index.json",
+  "resources": {
+    "targets.nested.json": {
+      "checksum": "8bb9af871fe9cfb3dcbb3684b47cfbd7e473021d",
+      "size": 22951913,
+      "url": "https://data.opensanctions.org/datasets/20260410/us_trade_csl/targets.nested.json"
+    },
+    "targets.simple.csv": {
+      "checksum": "c1a13991c2c3bca1ce6602541573ab0dcaf399eb",
+      "size": 6331891,
+      "url": "https://data.opensanctions.org/datasets/20260410/us_trade_csl/targets.simple.csv"
+    },
+    "source.json": {
+      "checksum": "840848dc1cb8b4cd2c78b8b3c4dfdba233d14de5",
+      "size": 32663724,
+      "url": "https://data.opensanctions.org/datasets/20260410/us_trade_csl/source.json"
+    }
+  }
+}

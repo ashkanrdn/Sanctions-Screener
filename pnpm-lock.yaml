@@ -130,6 +130,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@aml-dd/connectors':
+        specifier: workspace:*
+        version: link:../connectors
       '@aml-dd/contracts':
         specifier: workspace:*
         version: link:../contracts

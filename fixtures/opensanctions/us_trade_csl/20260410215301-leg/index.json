@@ -1,0 +1,113 @@
+{
+  "issue_levels": {},
+  "issue_count": 0,
+  "updated_at": "2026-04-10T21:53:01",
+  "index_url": "https://data.opensanctions.org/datasets/20260410/us_trade_csl/index.json",
+  "version": "20260410215301-leg",
+  "entity_count": 29925,
+  "target_count": 23610,
+  "thing_count": 23613,
+  "last_change": "2026-04-08T00:53:02",
+  "resources": [
+    {
+      "name": "entities.ftm.json",
+      "url": "https://data.opensanctions.org/datasets/20260410/us_trade_csl/entities.ftm.json",
+      "checksum": "aee6e9ba07130894ce98ca6a0afb112c2d473a1e",
+      "mime_type": "application/json+ftm",
+      "title": "FollowTheMoney entities",
+      "size": 22865701,
+      "mime_type_label": "FollowTheMoney Entities",
+      "path": "entities.ftm.json"
+    },
+    {
+      "name": "names.txt",
+      "url": "https://data.opensanctions.org/datasets/20260410/us_trade_csl/names.txt",
+      "checksum": "2af00cb61a30f597777430d1b60ead08aaacc271",
+      "mime_type": "text/plain",
+      "title": "Target names text file",
+      "size": 840183,
+      "mime_type_label": "Plain text",
+      "path": "names.txt"
+    },
+    {
+      "name": "senzing.json",
+      "url": "https://data.opensanctions.org/datasets/20260410/us_trade_csl/senzing.json",
+      "checksum": "8e1442cc9e6e0c089f07d3deed3c0d22226bb31a",
+      "mime_type": "application/json+senzing",
+      "title": "Senzing entity format",
+      "size": 11127331,
+      "mime_type_label": "json+senzing",
+      "path": "senzing.json"
+    },
+    {
+      "name": "source.json",
+      "url": "https://data.opensanctions.org/datasets/20260410/us_trade_csl/source.json",
+      "checksum": "840848dc1cb8b4cd2c78b8b3c4dfdba233d14de5",
+      "mime_type": "application/json",
+      "title": "Source data",
+      "size": 32663724,
+      "mime_type_label": "JavaScript Object Notation",
+      "path": "source.json"
+    },
+    {
+      "name": "targets.nested.json",
+      "url": "https://data.opensanctions.org/datasets/20260410/us_trade_csl/targets.nested.json",
+      "checksum": "8bb9af871fe9cfb3dcbb3684b47cfbd7e473021d",
+      "mime_type": "application/json",
+      "title": "Targets as nested JSON",
+      "size": 22951913,
+      "mime_type_label": "JavaScript Object Notation",
+      "path": "targets.nested.json"
+    },
+    {
+      "name": "targets.simple.csv",
+      "url": "https://data.opensanctions.org/datasets/20260410/us_trade_csl/targets.simple.csv",
+      "checksum": "c1a13991c2c3bca1ce6602541573ab0dcaf399eb",
+      "mime_type": "text/csv",
+      "title": "Targets as simplified CSV",
+      "size": 6331891,
+      "mime_type_label": "Comma-separated table",
+      "path": "targets.simple.csv"
+    }
+  ],
+  "name": "us_trade_csl",
+  "title": "US Trade Consolidated Screening List (CSL)",
+  "summary": "The Consolidated Screening List (CSL) is a list of parties for which the United States Government maintains restrictions on certain exports, re-exports, or transfers of items.",
+  "description": "Sources included:\n\n* [Denied Persons List](/datasets/us_bis_denied/) -\n  Individuals and entities that have been denied export privileges. Any\n  dealings with a party on this list that would violate the terms\n  of its denial order are prohibited.\n* Unverified List - End-users who BIS has been unable to verify in prior\n  transactions. The presence of a party on this list in a transaction is a\n  \u201cRed Flag\u201d that should be resolved before proceeding with the transaction.\n* Entity List - Parties whose presence in a transaction can trigger a license\n  requirement supplemental to those elsewhere in the Export Administration\n  Regulations (EAR). The list specifies the license requirements and policies\n  that apply to each listed party.\n* Military End User (MEU) List - Parties whose presence in a transaction as a\n  party to the transaction triggers a license requirement for any item subject\n  to the EAR listed in supplement no. 2 to part 744. No license exceptions are\n  available for exports, reexports or transfers (in-country) to listed entities\n  on the MEU List for items specified in supplement no. 2 to part 744, except\n  license exceptions for items authorized under the provisions of License\n  Exception GOV set forth in \u00a7 740.11(b)(2)(i) and (ii) of the EAR. The license\n  application procedure and license review policy for entities specified in\n  supplement no. 2 to part 744 is specified in \u00a7 744.21(d) and (e).\n\n(This also seems to include US OFAC SDN/CONS data.)\n",
+  "url": "https://www.trade.gov/consolidated-screening-list",
+  "tags": [
+    "list.sanction",
+    "list.export",
+    "juris.us",
+    "issuer.west",
+    "sector.maritime"
+  ],
+  "publisher": {
+    "name": "Department of the Commerce - International Trade Administration",
+    "url": "https://www.trade.gov/",
+    "acronym": "ITA",
+    "country": "us",
+    "official": true,
+    "country_label": "United States"
+  },
+  "coverage": {
+    "start": "2021-06-18",
+    "countries": [],
+    "frequency": "daily",
+    "schedule": "20 */3 * * *"
+  },
+  "deprecated": false,
+  "entry_point": "crawler.py",
+  "disabled": false,
+  "hidden": false,
+  "data": {
+    "url": "https://api.trade.gov/static/consolidated_screening_list/consolidated.json",
+    "format": "JSON"
+  },
+  "type": "source",
+  "last_export": "2026-04-10T21:53:01",
+  "result": "success",
+  "issues_url": "https://data.opensanctions.org/artifacts/us_trade_csl/20260410215301-leg/issues.json",
+  "statistics_url": "https://data.opensanctions.org/artifacts/us_trade_csl/20260410215301-leg/statistics.json",
+  "delta_url": "https://data.opensanctions.org/artifacts/us_trade_csl/20260410215301-leg/delta.json"
+}

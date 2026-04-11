@@ -1,0 +1,25 @@
+{
+  "dataset": "us_bis_denied",
+  "version": "20260411005702-lzm",
+  "updated_at": "2026-04-11T00:57:02",
+  "last_change": "2026-04-08T00:57:02",
+  "active": false,
+  "index_url": "https://data.opensanctions.org/datasets/latest/us_bis_denied/index.json",
+  "resources": {
+    "targets.nested.json": {
+      "checksum": "5335d278a685bc6de6f620bb114fff7b76f4c444",
+      "size": 791602,
+      "url": "https://data.opensanctions.org/datasets/20260411/us_bis_denied/targets.nested.json"
+    },
+    "targets.simple.csv": {
+      "checksum": "0a268401bcca920814c5aaa72be5bff70aeda3a5",
+      "size": 166373,
+      "url": "https://data.opensanctions.org/datasets/20260411/us_bis_denied/targets.simple.csv"
+    },
+    "source.csv": {
+      "checksum": "cf12a1154235fac6035ed26083d1e9ee9556ae01",
+      "size": 110771,
+      "url": "https://data.opensanctions.org/datasets/20260411/us_bis_denied/source.csv"
+    }
+  }
+}

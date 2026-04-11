@@ -1,0 +1,20 @@
+{
+  "dataset": "sanctions",
+  "version": "20260411014702-hjm",
+  "updated_at": "2026-04-11T01:47:02",
+  "last_change": "2026-04-11T00:58:02",
+  "active": false,
+  "index_url": "https://data.opensanctions.org/datasets/latest/sanctions/index.json",
+  "resources": {
+    "targets.nested.json": {
+      "checksum": "fd6315d7cf1126e6e68eebe1d42f218adee86078",
+      "size": 393882549,
+      "url": "https://data.opensanctions.org/datasets/20260411/sanctions/targets.nested.json"
+    },
+    "targets.simple.csv": {
+      "checksum": "428f52cf5b914d8ebed400d29c24021f03f190b7",
+      "size": 63842900,
+      "url": "https://data.opensanctions.org/datasets/20260411/sanctions/targets.simple.csv"
+    }
+  }
+}

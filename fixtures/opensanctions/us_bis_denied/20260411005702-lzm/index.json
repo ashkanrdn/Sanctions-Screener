@@ -1,0 +1,113 @@
+{
+  "issue_levels": {},
+  "issue_count": 0,
+  "updated_at": "2026-04-11T00:57:02",
+  "index_url": "https://data.opensanctions.org/datasets/20260411/us_bis_denied/index.json",
+  "version": "20260411005702-lzm",
+  "entity_count": 1000,
+  "target_count": 433,
+  "thing_count": 435,
+  "last_change": "2026-04-08T00:57:02",
+  "resources": [
+    {
+      "name": "entities.ftm.json",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_bis_denied/entities.ftm.json",
+      "checksum": "035c9939545b5b7c701f03efa725f521a0bee52c",
+      "mime_type": "application/json+ftm",
+      "title": "FollowTheMoney entities",
+      "size": 788320,
+      "mime_type_label": "FollowTheMoney Entities",
+      "path": "entities.ftm.json"
+    },
+    {
+      "name": "names.txt",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_bis_denied/names.txt",
+      "checksum": "3d12b298db29d1505fb15ab4eee10b14921dac6a",
+      "mime_type": "text/plain",
+      "title": "Target names text file",
+      "size": 8873,
+      "mime_type_label": "Plain text",
+      "path": "names.txt"
+    },
+    {
+      "name": "senzing.json",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_bis_denied/senzing.json",
+      "checksum": "1253ed684024b643e9fa94ba8947e27dde5b9cf7",
+      "mime_type": "application/json+senzing",
+      "title": "Senzing entity format",
+      "size": 224054,
+      "mime_type_label": "json+senzing",
+      "path": "senzing.json"
+    },
+    {
+      "name": "source.csv",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_bis_denied/source.csv",
+      "checksum": "cf12a1154235fac6035ed26083d1e9ee9556ae01",
+      "mime_type": "application/vnd.ms-excel",
+      "title": "Source data",
+      "size": 110771,
+      "mime_type_label": "Microsoft Excel",
+      "path": "source.csv"
+    },
+    {
+      "name": "targets.nested.json",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_bis_denied/targets.nested.json",
+      "checksum": "5335d278a685bc6de6f620bb114fff7b76f4c444",
+      "mime_type": "application/json",
+      "title": "Targets as nested JSON",
+      "size": 791602,
+      "mime_type_label": "JavaScript Object Notation",
+      "path": "targets.nested.json"
+    },
+    {
+      "name": "targets.simple.csv",
+      "url": "https://data.opensanctions.org/datasets/20260411/us_bis_denied/targets.simple.csv",
+      "checksum": "0a268401bcca920814c5aaa72be5bff70aeda3a5",
+      "mime_type": "text/csv",
+      "title": "Targets as simplified CSV",
+      "size": 166373,
+      "mime_type_label": "Comma-separated table",
+      "path": "targets.simple.csv"
+    }
+  ],
+  "name": "us_bis_denied",
+  "title": "US BIS Denied Persons List",
+  "summary": "The Bureau of Industry and Security publishes this list of entities which are relevant with regards to export controls.\n",
+  "description": "The Denied Persons List is a list of people and companies whose export\nprivileges have been denied by the Department of Commerce's Bureau of\nIndustry and Security (BIS). An American company or individual may not\nparticipate in an export transaction with an individual or company on the\nDenied Persons List.\n\nThe Denied Persons List is also included in the [US Trade Consolidated List](/datasets/us_trade_csl/),\nso we may want to remove this crawler at some point.\n",
+  "url": "https://www.bis.gov/licensing/end-user-guidance/denied-persons-list-dpl",
+  "tags": [
+    "list.sanction",
+    "list.export",
+    "juris.us",
+    "issuer.west"
+  ],
+  "publisher": {
+    "name": "Bureau of Industry and Security",
+    "url": "https://www.bis.gov/",
+    "acronym": "BIS",
+    "description": "BIS is part of the U.S. Department of Commerce, where it manages the intersection between\nbusiness and the foreign policy and security interests of the U.S.\n",
+    "country": "us",
+    "official": true,
+    "country_label": "United States"
+  },
+  "coverage": {
+    "start": "2015-12-05",
+    "countries": [],
+    "frequency": "daily",
+    "schedule": "0 */8 * * *"
+  },
+  "deprecated": false,
+  "entry_point": "crawler.py",
+  "disabled": false,
+  "hidden": false,
+  "data": {
+    "url": "https://www.bis.gov/licensing/end-user-guidance/denied-persons-list-dpl",
+    "format": "HTML"
+  },
+  "type": "source",
+  "last_export": "2026-04-11T00:57:02",
+  "result": "success",
+  "issues_url": "https://data.opensanctions.org/artifacts/us_bis_denied/20260411005702-lzm/issues.json",
+  "statistics_url": "https://data.opensanctions.org/artifacts/us_bis_denied/20260411005702-lzm/statistics.json",
+  "delta_url": "https://data.opensanctions.org/artifacts/us_bis_denied/20260411005702-lzm/delta.json"
+}

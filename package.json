@@ -12,6 +12,8 @@
     "db:generate": "pnpm --filter @aml-dd/db prisma:generate",
     "lint": "eslint .",
     "seed:db": "pnpm --filter @aml-dd/db seed",
+    "fixtures:sync": "cd python/ingestion && PYTHONPATH=src python3 -m aml_ingestion.opensanctions",
+    "fixtures:sync:force": "cd python/ingestion && PYTHONPATH=src python3 -m aml_ingestion.opensanctions --force",
     "tavily:smoke": "pnpm --filter @aml-dd/connectors tavily:smoke",
     "test": "vitest run",
     "typecheck": "pnpm -r --if-present typecheck"

@@ -1,0 +1,25 @@
+{
+  "dataset": "us_ofac_cons",
+  "version": "20260411023739-bgn",
+  "updated_at": "2026-04-11T02:37:39",
+  "last_change": "2026-01-26T16:35:01",
+  "active": true,
+  "index_url": "https://data.opensanctions.org/datasets/latest/us_ofac_cons/index.json",
+  "resources": {
+    "targets.nested.json": {
+      "checksum": "cea8880ea081579c558fea18979abfece1cce09d",
+      "size": 3225455,
+      "url": "https://data.opensanctions.org/datasets/20260411/us_ofac_cons/targets.nested.json"
+    },
+    "targets.simple.csv": {
+      "checksum": "04e7f01a92b325fff2f20965e80dea40fd4ab530",
+      "size": 263204,
+      "url": "https://data.opensanctions.org/datasets/20260411/us_ofac_cons/targets.simple.csv"
+    },
+    "source.xml": {
+      "checksum": "cc8bfeed37d108464daa0b9e09596bf69aadeac4",
+      "size": 4138058,
+      "url": "https://data.opensanctions.org/datasets/20260411/us_ofac_cons/source.xml"
+    }
+  }
+}

@@ -9,3 +9,8 @@
 node_modules/
 packages/db/prisma/dev.db
 **/*.tsbuildinfo
+
+# OpenSanctions fixture downloads (large data files — not committed; manifests + index are)
+fixtures/opensanctions/**/targets.nested.json
+fixtures/opensanctions/**/targets.simple.csv
+fixtures/opensanctions/**/source.*
