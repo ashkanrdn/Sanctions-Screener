@@ -1,0 +1,27 @@
+{
+  "id": "policy-v3",
+  "version": "policy.v3",
+  "name": "Available Data Demo Policy v3",
+  "scopeLabel": "Available data now: OFAC SDN + CONS + BIS Denied Persons + US Trade CSL",
+  "supportedJurisdictions": ["US"],
+  "activeSourceIds": ["ofac-sdn", "ofac-cons", "us-bis-denied", "us-trade-csl"],
+  "dormantSourceIds": [
+    "opensanctions-sanctions",
+    "opensanctions-default"
+  ],
+  "matchingMode": "Available-data-first deterministic screening with PostgreSQL trigram retrieval and explainability",
+  "riskBands": [
+    "Low: active available-data sources searched successfully with no material candidates",
+    "High: confirmed non-critical hit or unresolved available-data candidate",
+    "Critical: confirmed critical-source hit",
+    "Incomplete: missing or failed source coverage in the active available-data scope"
+  ],
+  "lowRiskRequiresCompleteCoverage": true,
+  "sourceRiskBands": {
+    "ofac-sdn": "critical",
+    "ofac-cons": "high",
+    "us-bis-denied": "high",
+    "us-trade-csl": "high"
+  },
+  "futureExpansionNote": "OpenSanctions aggregate collections stay downloaded but inactive until policy scope is intentionally expanded."
+}
