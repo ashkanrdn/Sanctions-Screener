@@ -25,19 +25,19 @@ export async function seedDefaults(db: SeedDb) {
     update: {
       version: "policy.v1",
       name: "Internal MVP Policy",
-      config: JSON.stringify({
+      config: {
         supportedJurisdictions: ["GB", "US", "EU", "AE"],
         lowRiskRequiresCompleteCoverage: true
-      })
+      }
     },
     create: {
       id: "policy-v1",
       version: "policy.v1",
       name: "Internal MVP Policy",
-      config: JSON.stringify({
+      config: {
         supportedJurisdictions: ["GB", "US", "EU", "AE"],
         lowRiskRequiresCompleteCoverage: true
-      })
+      }
     }
   });
 }

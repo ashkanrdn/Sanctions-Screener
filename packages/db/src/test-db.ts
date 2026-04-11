@@ -1,14 +1,16 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { execFile as execFileCallback } from "node:child_process";
+import { promisify } from "node:util";
 
 import { applyPrismaSchema } from "./prisma-apply";
 import { seedDefaults } from "./seed";
 import { createPrismaClient } from "./prisma";
 
+const execFile = promisify(execFileCallback);
+
 export async function createTestPrisma() {
-  const tempDir = await mkdtemp(path.join(tmpdir(), "aml-dd-prisma-"));
-  const databaseUrl = `file:${path.join(tempDir, "test.db")}`;
+  const databaseName = `aml_dd_test_${randomUUID().replaceAll("-", "")}`;
+  const databaseUrl = `postgresql://${encodeURIComponent(process.env.USER ?? "postgres")}@localhost:5432/${databaseName}?schema=public`;
 
   await applyPrismaSchema(databaseUrl, { reset: true });
 
@@ -19,7 +21,7 @@ export async function createTestPrisma() {
     prisma,
     async cleanup() {
       await prisma.$disconnect();
-      await rm(tempDir, { recursive: true, force: true });
+      await execFile("dropdb", ["--if-exists", databaseName]);
     }
   };
 }

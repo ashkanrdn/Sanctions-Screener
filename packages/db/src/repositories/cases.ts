@@ -15,7 +15,7 @@ import {
   type CaseEvent as CaseEventContract
 } from "@aml-dd/contracts";
 
-import { jsonToRecord, normalizeDate, stringifyJson } from "./shared";
+import { jsonToRecord, normalizeDate, toPrismaJson } from "./shared";
 
 type PrismaDb = PrismaClient | Prisma.TransactionClient;
 
@@ -105,7 +105,7 @@ export async function appendCaseEvent(
       actorId: event.actorId ?? null,
       eventType: event.eventType,
       summary: event.summary,
-      payload: stringifyJson(event.payload),
+      payload: toPrismaJson(event.payload),
       createdAt: new Date(event.createdAt)
     }
   });

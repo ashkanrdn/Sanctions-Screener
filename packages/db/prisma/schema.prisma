@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 enum UserRole {
@@ -246,7 +246,7 @@ model Policy {
   id        String   @id
   version   String   @unique
   name      String
-  config    String
+  config    Json
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("policies")
@@ -290,14 +290,14 @@ model CaseSubject {
   entityType         SubjectEntityType @map("entity_type")
   displayName        String            @map("display_name")
   legalName          String?           @map("legal_name")
-  aliases            String
+  aliases            Json
   jurisdiction       String?
   registrationNumber String?           @map("registration_number")
   lei                String?
   website            String?
   dateOfBirth        String?           @map("date_of_birth")
-  nationality        String
-  addresses          String
+  nationality        Json
+  addresses          Json
   createdAt          DateTime          @default(now()) @map("created_at")
   updatedAt          DateTime          @default(now()) @map("updated_at")
 
@@ -329,7 +329,7 @@ model SourceSnapshot {
   parserVersion      String?              @map("parser_version")
   status             SourceSnapshotStatus
   artifactRef        String?              @map("artifact_ref")
-  metadata           String
+  metadata           Json
 
   evidenceArtifacts EvidenceArtifact[]
   matchCandidates  MatchCandidate[]
@@ -381,8 +381,8 @@ model Lead {
   verificationOutcome LeadVerificationOutcome? @map("verification_outcome")
   convertedToType     String?                  @map("converted_to_type")
   convertedToId       String?                  @map("converted_to_id")
-  artifactRefs        String                   @map("artifact_refs")
-  sourceRefs          String                   @map("source_refs")
+  artifactRefs        Json                     @map("artifact_refs")
+  sourceRefs          Json                     @map("source_refs")
 
   @@map("leads")
 }
@@ -397,10 +397,10 @@ model Finding {
   evidenceTier           EvidenceTier   @map("evidence_tier")
   title                  String
   summary                String
-  sourceRefs             String         @map("source_refs")
-  artifactRefs           String         @map("artifact_refs")
-  relatedMatchCandidateIds String       @map("related_match_candidate_ids")
-  relatedOwnershipEdgeIds String        @map("related_ownership_edge_ids")
+  sourceRefs             Json           @map("source_refs")
+  artifactRefs           Json           @map("artifact_refs")
+  relatedMatchCandidateIds Json         @map("related_match_candidate_ids")
+  relatedOwnershipEdgeIds Json          @map("related_ownership_edge_ids")
   createdBy              String         @map("created_by")
   createdAt              DateTime       @map("created_at")
   dispositionByUserId    String?        @map("disposition_by_user_id")
@@ -423,10 +423,10 @@ model MatchCandidate {
   queryVariant      String            @map("query_variant")
   matchState        MatchState        @map("match_state")
   reasoningLevel    ReasoningLevel    @map("reasoning_level")
-  scores            String
-  matchedFields     String            @map("matched_fields")
-  conflictingFields String            @map("conflicting_fields")
-  missingFields     String            @map("missing_fields")
+  scores            Json
+  matchedFields     Json              @map("matched_fields")
+  conflictingFields Json              @map("conflicting_fields")
+  missingFields     Json              @map("missing_fields")
   assessmentSummary String            @map("assessment_summary")
   recommendedAction RecommendedAction @map("recommended_action")
   assessedBy        String            @map("assessed_by")
@@ -448,8 +448,8 @@ model OwnershipEdge {
   effectiveDate         String?                    @map("effective_date")
   endDate               String?                    @map("end_date")
   evidenceTier          EvidenceTier               @map("evidence_tier")
-  sourceRefs            String                     @map("source_refs")
-  artifactRefs          String                     @map("artifact_refs")
+  sourceRefs            Json                       @map("source_refs")
+  artifactRefs          Json                       @map("artifact_refs")
   createdBy             String?                    @map("created_by")
   createdAt             DateTime?                  @map("created_at")
   dispositionByUserId   String?                    @map("disposition_by_user_id")
@@ -473,10 +473,10 @@ model SourceCoverage {
   blocksFinalLowRisk Boolean             @map("blocks_final_low_risk")
   searchedAt         DateTime?           @map("searched_at")
   querySummary       String?             @map("query_summary")
-  variantsUsed       String              @map("variants_used")
+  variantsUsed       Json                @map("variants_used")
   errorCode          String?             @map("error_code")
   errorSummary       String?             @map("error_summary")
-  artifactRefs       String              @map("artifact_refs")
+  artifactRefs       Json                @map("artifact_refs")
 
   @@map("source_coverage")
 }
@@ -489,13 +489,13 @@ model RiskDecision {
   rating                 RiskRating
   decisionType           RiskDecisionType @map("decision_type")
   ruleId                 String           @map("rule_id")
-  ruleInputs             String           @map("rule_inputs")
-  output                 String
+  ruleInputs             Json             @map("rule_inputs")
+  output                 Json
   rationale              String
-  relatedFindingIds      String           @map("related_finding_ids")
-  relatedMatchCandidateIds String         @map("related_match_candidate_ids")
-  relatedOwnershipEdgeIds String          @map("related_ownership_edge_ids")
-  relatedSourceCoverageIds String         @map("related_source_coverage_ids")
+  relatedFindingIds      Json             @map("related_finding_ids")
+  relatedMatchCandidateIds Json           @map("related_match_candidate_ids")
+  relatedOwnershipEdgeIds Json            @map("related_ownership_edge_ids")
+  relatedSourceCoverageIds Json           @map("related_source_coverage_ids")
   createdAt              DateTime         @map("created_at")
   createdBy              String           @map("created_by")
 
@@ -510,7 +510,7 @@ model CaseEvent {
   actorId   String?            @map("actor_id")
   eventType String             @map("event_type")
   summary   String
-  payload   String
+  payload   Json
   createdAt DateTime           @map("created_at")
 
   @@map("case_events")
@@ -522,8 +522,8 @@ model Report {
   case             Case         @relation(fields: [caseId], references: [id], onDelete: Cascade)
   version          Int
   status           ReportStatus
-  canonicalPayload String       @map("canonical_payload")
-  generatedFormats String       @map("generated_formats")
+  canonicalPayload Json         @map("canonical_payload")
+  generatedFormats Json         @map("generated_formats")
   reportHash       String?      @map("report_hash")
   generatedAt      DateTime     @map("generated_at")
   generatedBy      String       @map("generated_by")

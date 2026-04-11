@@ -40,7 +40,7 @@ import {
   jsonToRecord,
   normalizeDate,
   numericToNumber,
-  stringifyJson
+  toPrismaJson
 } from "./shared";
 
 type PrismaDb = PrismaClient | Prisma.TransactionClient;
@@ -244,9 +244,9 @@ export async function createCaseSubject(
       lei: input.lei ?? null,
       website: input.website ?? null,
       dateOfBirth: input.dateOfBirth ?? null,
-      aliases: stringifyJson(input.aliases),
-      nationality: stringifyJson(input.nationality ?? []),
-      addresses: stringifyJson(input.addresses ?? [])
+      aliases: toPrismaJson(input.aliases),
+      nationality: toPrismaJson(input.nationality ?? []),
+      addresses: toPrismaJson(input.addresses ?? [])
     }
   });
 
@@ -284,8 +284,8 @@ export async function createLead(db: PrismaDb, input: Lead): Promise<Lead> {
           | undefined,
       convertedToType: input.convertedToType ?? null,
       convertedToId: input.convertedToId ?? null,
-      artifactRefs: stringifyJson(input.artifactRefs),
-      sourceRefs: stringifyJson(input.sourceRefs)
+      artifactRefs: toPrismaJson(input.artifactRefs),
+      sourceRefs: toPrismaJson(input.sourceRefs)
     }
   });
 
@@ -311,10 +311,10 @@ export async function createFinding(
       evidenceTier: input.evidenceTier as EvidenceTier,
       title: input.title,
       summary: input.summary,
-      sourceRefs: stringifyJson(input.sourceRefs),
-      artifactRefs: stringifyJson(input.artifactRefs),
-      relatedMatchCandidateIds: stringifyJson(input.relatedMatchCandidateIds),
-      relatedOwnershipEdgeIds: stringifyJson(input.relatedOwnershipEdgeIds),
+      sourceRefs: toPrismaJson(input.sourceRefs),
+      artifactRefs: toPrismaJson(input.artifactRefs),
+      relatedMatchCandidateIds: toPrismaJson(input.relatedMatchCandidateIds),
+      relatedOwnershipEdgeIds: toPrismaJson(input.relatedOwnershipEdgeIds),
       createdBy: input.createdBy,
       createdAt: new Date(input.createdAt),
       dispositionByUserId: input.dispositionByUserId ?? null,
@@ -350,10 +350,10 @@ export async function createMatchCandidate(
       queryVariant: input.queryVariant,
       matchState: input.matchState as MatchState,
       reasoningLevel: input.reasoningLevel as ReasoningLevel,
-      scores: stringifyJson(input.scores),
-      matchedFields: stringifyJson(input.matchedFields),
-      conflictingFields: stringifyJson(input.conflictingFields),
-      missingFields: stringifyJson(input.missingFields),
+      scores: toPrismaJson(input.scores),
+      matchedFields: toPrismaJson(input.matchedFields),
+      conflictingFields: toPrismaJson(input.conflictingFields),
+      missingFields: toPrismaJson(input.missingFields),
       assessmentSummary: input.assessmentSummary,
       recommendedAction: input.recommendedAction as RecommendedAction,
       assessedBy: input.assessedBy,
@@ -389,8 +389,8 @@ export async function createOwnershipEdge(
       effectiveDate: input.effectiveDate ?? null,
       endDate: input.endDate ?? null,
       evidenceTier: input.evidenceTier as EvidenceTier,
-      sourceRefs: stringifyJson(input.sourceRefs),
-      artifactRefs: stringifyJson(input.artifactRefs),
+      sourceRefs: toPrismaJson(input.sourceRefs),
+      artifactRefs: toPrismaJson(input.artifactRefs),
       createdBy: input.createdBy ?? null,
       createdAt: input.createdAt ? new Date(input.createdAt) : null,
       dispositionByUserId: input.dispositionByUserId ?? null,
@@ -426,10 +426,10 @@ export async function createSourceCoverage(
       blocksFinalLowRisk: input.blocksFinalLowRisk,
       searchedAt: input.searchedAt ? new Date(input.searchedAt) : null,
       querySummary: input.querySummary ?? null,
-      variantsUsed: stringifyJson(input.variantsUsed ?? []),
+      variantsUsed: toPrismaJson(input.variantsUsed ?? []),
       errorCode: input.errorCode ?? null,
       errorSummary: input.errorSummary ?? null,
-      artifactRefs: stringifyJson(input.artifactRefs)
+      artifactRefs: toPrismaJson(input.artifactRefs)
     }
   });
 
@@ -456,13 +456,13 @@ export async function createRiskDecision(
       rating: input.rating as RiskRating,
       decisionType: input.decisionType as RiskDecisionType,
       ruleId: input.ruleId,
-      ruleInputs: stringifyJson(input.ruleInputs),
-      output: stringifyJson(input.output),
+      ruleInputs: toPrismaJson(input.ruleInputs),
+      output: toPrismaJson(input.output),
       rationale: input.rationale,
-      relatedFindingIds: stringifyJson(input.relatedFindingIds ?? []),
-      relatedMatchCandidateIds: stringifyJson(input.relatedMatchCandidateIds ?? []),
-      relatedOwnershipEdgeIds: stringifyJson(input.relatedOwnershipEdgeIds ?? []),
-      relatedSourceCoverageIds: stringifyJson(input.relatedSourceCoverageIds ?? []),
+      relatedFindingIds: toPrismaJson(input.relatedFindingIds ?? []),
+      relatedMatchCandidateIds: toPrismaJson(input.relatedMatchCandidateIds ?? []),
+      relatedOwnershipEdgeIds: toPrismaJson(input.relatedOwnershipEdgeIds ?? []),
+      relatedSourceCoverageIds: toPrismaJson(input.relatedSourceCoverageIds ?? []),
       createdAt: new Date(input.createdAt),
       createdBy: input.createdBy
     }

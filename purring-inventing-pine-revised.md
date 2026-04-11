@@ -5,7 +5,7 @@
 **Date:** April 9, 2026  
 **Status:** Working architecture draft after design review
 
-**Implementation note:** This workspace now contains the M0-M1 foundation: monorepo bootstrap, Next.js + `shadcn/ui` web shell, worker bootstrap, shared contracts, and a Prisma-backed local SQLite data layer. This document is the architecture/spec baseline; the executor-facing build sequence lives in `/Users/ashkan.radnia/Desktop/DD/.omx/plans/aml-dd-mvp-implementation-plan.md`.
+**Implementation note:** This workspace now contains the M0-M1 foundation: monorepo bootstrap, Next.js + `shadcn/ui` web shell, worker bootstrap, shared contracts, and a Prisma-backed PostgreSQL data layer. This document is the architecture/spec baseline; the executor-facing build sequence lives in `/Users/ashkan.radnia/Desktop/DD/.omx/plans/aml-dd-mvp-implementation-plan.md`.
 
 ---
 
@@ -161,7 +161,7 @@ Analyst UI
   -> Deterministic policy engine
   -> Bounded AI agents
   -> Source connectors / parser jobs
-  -> Prisma/SQLite + object storage + yente/Elasticsearch
+  -> Prisma/PostgreSQL + object storage + yente/Elasticsearch
 ```
 
 ### Main components
@@ -206,7 +206,7 @@ Analyst UI
    - normalized lead output
 
 6. **Data layer**
-   - local Prisma-managed SQLite database for cases, findings, decisions, events, and source coverage during MVP
+   - local Prisma-managed PostgreSQL database for cases, findings, decisions, events, and source coverage during MVP
    - Prisma as ORM/client layer
    - object storage for artifacts/documents/excerpts/translations
    - yente + Elasticsearch for sanctions/entity matching

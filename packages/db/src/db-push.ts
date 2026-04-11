@@ -1,14 +1,13 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import "dotenv/config";
 
 import { applyPrismaSchema } from "./prisma-apply";
 
-const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const databaseUrl =
-  process.env.DATABASE_URL ?? `file:${path.join(packageRoot, "prisma", "dev.db")}`;
+  process.env.DATABASE_URL ??
+  `postgresql://${encodeURIComponent(process.env.USER ?? "postgres")}@localhost:5432/aml_dd?schema=public`;
 
 async function main() {
-  await applyPrismaSchema(databaseUrl, { reset: true });
+  await applyPrismaSchema(databaseUrl, { reset: false });
   console.log(`Applied Prisma schema to ${databaseUrl}`);
 }
 

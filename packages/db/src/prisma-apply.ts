@@ -1,41 +1,71 @@
 import { execFile as execFileCallback } from "node:child_process";
-import { mkdir, rm } from "node:fs/promises";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const execFile = promisify(execFileCallback);
-const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-
-function resolveSqlitePath(databaseUrl: string): string | null {
-  if (!databaseUrl.startsWith("file:")) {
-    return null;
-  }
-
-  return databaseUrl.slice("file:".length);
-}
+const packageRoot = new URL("..", import.meta.url);
 
 export async function applyPrismaSchema(
   databaseUrl: string,
   options: { reset?: boolean } = {}
 ) {
-  const sqlitePath = resolveSqlitePath(databaseUrl);
-
-  if (sqlitePath) {
-    await mkdir(path.dirname(sqlitePath), { recursive: true });
-
-    if (options.reset ?? true) {
-      await rm(sqlitePath, { force: true });
-    }
-  }
+  await ensurePostgresDatabase(databaseUrl, options.reset ?? false);
 
   const command = [
-    `DATABASE_URL='${databaseUrl}' pnpm exec prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`,
+    `DATABASE_URL='${databaseUrl}' pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`,
     `DATABASE_URL='${databaseUrl}' pnpm exec prisma db execute --stdin`
   ].join(" | ");
 
   await execFile("zsh", ["-lc", command], {
-    cwd: packageRoot,
+    cwd: fileURLToPath(packageRoot),
     env: process.env
   });
+}
+
+async function ensurePostgresDatabase(databaseUrl: string, reset: boolean) {
+  const parsed = new URL(databaseUrl);
+  const databaseName = parsed.pathname.replace(/^\//, "");
+
+  if (!databaseName) {
+    throw new Error("DATABASE_URL must include a database name.");
+  }
+
+  const args = [
+    "--host",
+    parsed.hostname,
+    "--port",
+    parsed.port || "5432",
+    "--username",
+    decodeURIComponent(parsed.username || process.env.USER || "postgres")
+  ];
+
+  const env = {
+    ...process.env,
+    ...(parsed.password
+      ? { PGPASSWORD: decodeURIComponent(parsed.password) }
+      : {})
+  };
+
+  if (reset) {
+    await execFile("dropdb", ["--if-exists", ...args, databaseName], {
+      env
+    });
+  }
+
+  const exists = await execFile(
+    "psql",
+    [
+      ...args,
+      "postgres",
+      "-tAc",
+      `SELECT 1 FROM pg_database WHERE datname='${databaseName.replace(/'/g, "''")}'`
+    ],
+    { env }
+  );
+
+  if (exists.stdout.trim() === "1") {
+    return;
+  }
+
+  await execFile("createdb", [...args, databaseName], { env });
 }

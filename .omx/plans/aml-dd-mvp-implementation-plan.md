@@ -96,7 +96,7 @@ Implement the MVP as a **greenfield pnpm monorepo** with:
 - Next.js + `shadcn/ui` for the internal web UI foundation
 - Python only for ingestion/parser utilities where the ecosystem is stronger
 - Prisma as the ORM and schema contract layer
-- local SQLite for the M0/M1 foundation and testable development workflow
+- local PostgreSQL for the M0/M1 foundation and testable development workflow
 - Elasticsearch + yente for matching
 - object storage for artifacts
 - Tavily as the web research/search API surface

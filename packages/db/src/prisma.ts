@@ -1,19 +1,19 @@
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import "dotenv/config";
+
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
-import { existsSync } from "node:fs";
-import path from "node:path";
 
 declare global {
   var __amlDdPrisma__: PrismaClient | undefined;
 }
 
 const defaultConnectionString =
-  process.env.DATABASE_URL ?? `file:${resolveWorkspaceDatabasePath()}`;
+  process.env.DATABASE_URL ?? buildDefaultPostgresUrl();
 
 export function createPrismaClient(
   connectionString = defaultConnectionString
 ): PrismaClient {
-  const adapter = new PrismaBetterSqlite3({ url: connectionString });
+  const adapter = new PrismaPg({ connectionString });
 
   return new PrismaClient({
     adapter,
@@ -27,16 +27,7 @@ if (process.env.NODE_ENV !== "production" && !globalThis.__amlDdPrisma__) {
   globalThis.__amlDdPrisma__ = prisma;
 }
 
-function resolveWorkspaceDatabasePath(): string {
-  const candidates = [
-    path.resolve(process.cwd(), "packages", "db", "prisma", "dev.db"),
-    path.resolve(process.cwd(), "..", "packages", "db", "prisma", "dev.db"),
-    path.resolve(process.cwd(), "..", "..", "packages", "db", "prisma", "dev.db")
-  ];
-
-  const existing = candidates.find((candidate) =>
-    existsSync(path.dirname(candidate))
-  );
-
-  return existing ?? candidates[0]!;
+function buildDefaultPostgresUrl(): string {
+  const user = encodeURIComponent(process.env.USER ?? "postgres");
+  return `postgresql://${user}@localhost:5432/aml_dd?schema=public`;
 }

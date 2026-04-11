@@ -52,10 +52,6 @@ export function toPrismaJson(value: unknown): Prisma.InputJsonValue {
   return value as Prisma.InputJsonValue;
 }
 
-export function stringifyJson(value: unknown): string {
-  return JSON.stringify(value);
-}
-
 function parseJson(value: unknown): unknown {
   if (typeof value === "string") {
     try {
