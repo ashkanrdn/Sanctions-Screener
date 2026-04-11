@@ -7,6 +7,8 @@
 .omx/setup-scope.json
 .omx/state/
 node_modules/
+__pycache__/
+*.pyc
 packages/db/prisma/dev.db
 **/*.tsbuildinfo
 
