@@ -5,6 +5,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "scripts": {
+    "tavily:smoke": "tsx src/osint/tavily-smoke.ts",
     "typecheck": "tsc --noEmit"
   }
 }

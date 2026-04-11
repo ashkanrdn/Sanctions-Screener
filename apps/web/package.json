@@ -12,6 +12,7 @@
   "dependencies": {
     "@aml-dd/contracts": "workspace:*",
     "@aml-dd/db": "workspace:*",
+    "@aml-dd/connectors": "workspace:*",
     "@aml-dd/workflow": "workspace:*",
     "@prisma/client": "^7.7.0",
     "@tailwindcss/postcss": "^4.2.2",

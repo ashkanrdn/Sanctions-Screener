@@ -7,6 +7,7 @@ import type { ScreeningProfileSummary } from "@aml-dd/workflow";
 
 import { AuditLogPanel } from "./audit-log-panel";
 import { CaseHeader } from "./case-header";
+import { IntegrationsPanel } from "./integrations-panel";
 import { Panel } from "./panel";
 import { ResultsOverview } from "./results-overview";
 import { ReviewWorkspace } from "./review-workspace";
@@ -90,6 +91,10 @@ export function CaseDetailClient(props: { caseId: string }) {
               </dl>
             </Panel>
             <ScreeningProfileSummaryCard summary={data.screeningProfile} />
+            <IntegrationsPanel
+              subjectName={subjectName}
+              jurisdiction={data.primarySubject?.jurisdiction}
+            />
           </>
         }
         center={<ResultsOverview groups={data.groupedResults} />}

@@ -1,5 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
+import { createTavilyClientFromEnv } from "@aml-dd/connectors";
+import { createRedisAgentMemoryClientFromEnv } from "@aml-dd/memory";
 import {
   createCaseFromInput,
   getCaseReviewData,
@@ -20,6 +22,13 @@ export function startApiServer() {
 
       if (method === "GET" && url.pathname === "/cases") {
         return writeJson(response, 200, { cases: await listCases() });
+      }
+
+      if (method === "GET" && url.pathname === "/integrations/status") {
+        return writeJson(response, 200, {
+          tavilyConfigured: Boolean(process.env.TAVILY_API_KEY),
+          redisMemoryConfigured: Boolean(process.env.REDIS_MEMORY_BASE_URL)
+        });
       }
 
       if (method === "POST" && url.pathname === "/cases") {
@@ -89,6 +98,57 @@ export function startApiServer() {
         }
 
         return writeJson(response, 200, summary);
+      }
+
+      if (method === "POST" && url.pathname === "/integrations/tavily/search") {
+        if (!process.env.TAVILY_API_KEY) {
+          return writeJson(response, 503, {
+            error: "TAVILY_API_KEY is not configured."
+          });
+        }
+
+        const client = createTavilyClientFromEnv();
+        const body = await readJson(request);
+        const result = await client.search(body as never);
+        return writeJson(response, 200, result);
+      }
+
+      if (method === "POST" && url.pathname === "/integrations/tavily/extract") {
+        if (!process.env.TAVILY_API_KEY) {
+          return writeJson(response, 503, {
+            error: "TAVILY_API_KEY is not configured."
+          });
+        }
+
+        const client = createTavilyClientFromEnv();
+        const body = await readJson(request);
+        const result = await client.extract(body as never);
+        return writeJson(response, 200, result);
+      }
+
+      if (method === "GET" && url.pathname === "/integrations/memory/health") {
+        if (!process.env.REDIS_MEMORY_BASE_URL) {
+          return writeJson(response, 503, {
+            error: "REDIS_MEMORY_BASE_URL is not configured."
+          });
+        }
+
+        const client = createRedisAgentMemoryClientFromEnv();
+        const result = await client.health();
+        return writeJson(response, 200, result);
+      }
+
+      if (method === "POST" && url.pathname === "/integrations/memory/search") {
+        if (!process.env.REDIS_MEMORY_BASE_URL) {
+          return writeJson(response, 503, {
+            error: "REDIS_MEMORY_BASE_URL is not configured."
+          });
+        }
+
+        const client = createRedisAgentMemoryClientFromEnv();
+        const body = await readJson(request);
+        const result = await client.searchLongTermMemory(body as never);
+        return writeJson(response, 200, result);
       }
 
       return writeJson(response, 404, { error: "Not found" });

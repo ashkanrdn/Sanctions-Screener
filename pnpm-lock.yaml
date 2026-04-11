@@ -44,6 +44,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@aml-dd/connectors':
+        specifier: workspace:*
+        version: link:../../packages/connectors
       '@aml-dd/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -101,12 +104,20 @@ importers:
 
   apps/worker:
     dependencies:
+      '@aml-dd/connectors':
+        specifier: workspace:*
+        version: link:../../packages/connectors
       '@aml-dd/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@aml-dd/memory':
+        specifier: workspace:*
+        version: link:../../packages/memory
       '@aml-dd/workflow':
         specifier: workspace:*
         version: link:../../packages/workflow
+
+  packages/connectors: {}
 
   packages/contracts:
     dependencies:
@@ -135,6 +146,8 @@ importers:
       prisma:
         specifier: ^7.7.0
         version: 7.7.0(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(better-sqlite3@11.10.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)(typescript@5.9.3)
+
+  packages/memory: {}
 
   packages/workflow:
     dependencies:

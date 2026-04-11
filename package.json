@@ -11,6 +11,7 @@
     "db:generate": "pnpm --filter @aml-dd/db prisma:generate",
     "lint": "eslint .",
     "seed:db": "pnpm --filter @aml-dd/db seed",
+    "tavily:smoke": "pnpm --filter @aml-dd/connectors tavily:smoke",
     "test": "vitest run",
     "typecheck": "pnpm -r --if-present typecheck"
   },

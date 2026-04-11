@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aml-dd/connectors": "workspace:*",
     "@aml-dd/db": "workspace:*",
+    "@aml-dd/memory": "workspace:*",
     "@aml-dd/workflow": "workspace:*"
   }
 }
