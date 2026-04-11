@@ -1,0 +1,14 @@
+{
+  "company_number": "00445790",
+  "company_name": "HSBC HOLDINGS PLC",
+  "type": "plc",
+  "company_status": "active",
+  "jurisdiction": "england-wales",
+  "date_of_creation": "1959-01-01",
+  "registered_office_address": {
+    "address_line_1": "8 Canada Square",
+    "locality": "London",
+    "postal_code": "E14 5HQ",
+    "country": "United Kingdom"
+  }
+}

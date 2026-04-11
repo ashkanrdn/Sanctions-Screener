@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "name": "Quinn, Mark Edward",
+      "officer_role": "director",
+      "appointed_on": "2023-01-01",
+      "nationality": "British",
+      "address": {
+        "address_line_1": "8 Canada Square",
+        "locality": "London",
+        "postal_code": "E14 5HQ",
+        "country": "United Kingdom"
+      }
+    },
+    {
+      "name": "Elhedery, Georges",
+      "officer_role": "director",
+      "appointed_on": "2024-09-02",
+      "nationality": "French",
+      "address": {
+        "address_line_1": "8 Canada Square",
+        "locality": "London",
+        "postal_code": "E14 5HQ",
+        "country": "United Kingdom"
+      }
+    }
+  ],
+  "total_results": 2
+}
