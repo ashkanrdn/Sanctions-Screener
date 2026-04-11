@@ -37,10 +37,11 @@ Build a greenfield internal MVP for entity-focused AML/sanctions due diligence w
 - sanctions/watchlist screening
 - linked-party and ownership analysis
 - event-driven analyst checkpoints
-- bounded OSINT enrichment
+- bounded Tavily-backed OSINT enrichment
 - deterministic risk rules
 - canonical JSON report + internal PDF/DOCX outputs
 - evaluation-grade trace
+- room for Redis-backed agent memory without making it the system of record
 
 The first shippable slice must prove:
 - case creation
@@ -98,6 +99,8 @@ Implement the MVP as a **greenfield pnpm monorepo** with:
 - local SQLite for the M0/M1 foundation and testable development workflow
 - Elasticsearch + yente for matching
 - object storage for artifacts
+- Tavily as the web research/search API surface
+- optional Redis Agent Memory Server as an adjunct memory system
 - AI SDK for bounded agent tasks only
 
 ### Drivers
@@ -137,6 +140,8 @@ This layout gives the MVP:
 - Revisit Neo4j only after SQL ownership traversal becomes a bottleneck.
 - Revisit LangGraph only if orchestration branching becomes the dominant complexity.
 - Keep the rich DD backend model, but adopt the benchmark product's clarity in configuration visibility, candidate review, and audit presentation.
+- Keep Tavily as the primary web-research provider unless a later need forces provider-splitting.
+- Keep Redis Agent Memory out of the canonical record path.
 
 ---
 
@@ -213,6 +218,8 @@ These are **target files/directories to create**. They do not exist yet.
       src/sanctions/
       src/registries/
       src/osint/
+    memory/
+      src/
     matching/
       src/
     reporting/
@@ -538,9 +545,7 @@ Add bounded enrichment without turning the workflow into free-form browsing.
 
 ### Files to create
 
-- `/Users/ashkan.radnia/Desktop/DD/packages/connectors/src/osint/google.ts`
-- `/Users/ashkan.radnia/Desktop/DD/packages/connectors/src/osint/jina.ts`
-- `/Users/ashkan.radnia/Desktop/DD/packages/connectors/src/osint/exa.ts`
+- `/Users/ashkan.radnia/Desktop/DD/packages/connectors/src/osint/tavily.ts`
 - `/Users/ashkan.radnia/Desktop/DD/packages/workflow/src/phases/osint-enrichment.ts`
 - `/Users/ashkan.radnia/Desktop/DD/fixtures/golden-cases/osint/*`
 
@@ -550,6 +555,7 @@ Add bounded enrichment without turning the workflow into free-form browsing.
 - lead verification/conversion flow
 - discovery of official registry/filing links
 - adverse media / corporate event leads
+- Tavily-backed search/extract/crawl/research adapters
 
 ### Acceptance criteria
 
@@ -557,11 +563,46 @@ Add bounded enrichment without turning the workflow into free-form browsing.
 - `Lead` objects can be verified, dismissed, or converted
 - corporate-event leads remain leads unless confirmed
 - source gaps are explicit when OSINT cannot verify a material claim
+- Tavily is the single MVP web-research provider unless explicitly overridden
 
 ### Verification
 
 - connector contract tests with mocked responses
 - workflow tests for lead discovery -> verification -> conversion
+
+---
+
+## M6.5: Agent Memory (Optional, Bounded)
+
+### Goal
+
+Evaluate Redis Agent Memory Server as a bounded memory layer for agent context, without letting it become the canonical case store.
+
+### Files to create
+
+- `/Users/ashkan.radnia/Desktop/DD/packages/memory/src/client.ts`
+- `/Users/ashkan.radnia/Desktop/DD/packages/memory/src/prompts.ts`
+- `/Users/ashkan.radnia/Desktop/DD/packages/memory/src/retrieval.ts`
+- `/Users/ashkan.radnia/Desktop/DD/packages/workflow/src/engine/memory-context.ts`
+
+### Deliverables
+
+- working-memory retrieval for current case execution
+- optional long-term memory lookup for analyst preferences and reusable investigative context
+- clear provenance tags for memory-derived context
+- explicit separation between memory-derived context and evidentiary findings
+
+### Acceptance criteria
+
+- memory retrieval can enrich agent context before workflow steps
+- memory-derived context is never written as a confirmed finding without source-backed verification
+- canonical case records remain in Prisma
+- memory integration can be disabled without breaking the case workflow
+
+### Verification
+
+- integration tests for memory retrieval boundaries
+- tests that memory-derived context does not bypass source verification rules
 
 ---
 
@@ -657,16 +698,23 @@ Mitigation:
 
 Mitigation:
 - OSINT comes after the core deterministic slice
-- only Google API, Jina, and Exa are in MVP
+- Tavily is the single MVP provider
 - leads must convert through verification
 
-### Risk 4: Report generation outruns domain stability
+### Risk 4: Agent memory pollutes the evidence model
+
+Mitigation:
+- Redis Agent Memory is optional and bounded
+- memory-derived context never becomes confirmed evidence on its own
+- Prisma remains the canonical case and audit store
+
+### Risk 5: Report generation outruns domain stability
 
 Mitigation:
 - canonical JSON is built before rich reports
 - report writing is bounded and template-driven
 
-### Risk 5: Greenfield repo setup delays core product work
+### Risk 6: Greenfield repo setup delays core product work
 
 Mitigation:
 - M0 is explicit and intentionally small

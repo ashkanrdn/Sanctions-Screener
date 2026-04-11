@@ -4,8 +4,10 @@ export default defineConfig({
   test: {
     include: [
       "apps/**/tests/**/*.test.ts",
+      "packages/connectors/tests/**/*.test.ts",
       "packages/contracts/tests/**/*.test.ts",
       "packages/db/tests/**/*.test.ts",
+      "packages/memory/tests/**/*.test.ts",
       "packages/workflow/tests/**/*.test.ts"
     ],
     environment: "node",

@@ -98,9 +98,21 @@ The long-term goal is a compliance decision system, but decision authority shoul
   - early discovery
   - targeted follow-up
 - MVP research tools:
-  - Google search API
-  - Jina
-  - Exa
+  - Tavily Search
+  - Tavily Extract
+  - Tavily Crawl / Map
+  - Tavily Research
+
+### Agent memory
+
+- Redis Agent Memory Server is a strong fit as an **adjunct memory layer**
+- It should not replace canonical case storage
+- It is a candidate for:
+  - working memory for long-running agent/case sessions
+  - reusable analyst and organization preferences
+  - query and source-navigation memory
+  - prior-case context retrieval where policy allows
+  - long-term learned heuristics about disambiguation and source quality
 
 ### Agent architecture
 
@@ -187,9 +199,10 @@ Analyst UI
    - report writing
 
 5. **OSINT subsystem**
-   - Google API discovery
-   - Jina extraction / read
-   - Exa semantic lead expansion
+   - Tavily web search
+   - Tavily extraction
+   - Tavily crawl / map
+   - Tavily research
    - normalized lead output
 
 6. **Data layer**
@@ -198,6 +211,7 @@ Analyst UI
    - object storage for artifacts/documents/excerpts/translations
    - yente + Elasticsearch for sanctions/entity matching
    - shared source cache for official-source responses
+   - optional Redis Agent Memory Server for non-canonical agent memory
 
 ### Deliberate MVP simplifications
 
@@ -205,6 +219,7 @@ Analyst UI
 - No Temporal in MVP
 - No giant autonomous orchestrator conversation
 - No full browser-agent dependency for core completion
+- Redis Agent Memory is optional in the first executable slice and must not become the system of record
 
 ---
 
@@ -294,6 +309,29 @@ The MVP should borrow several operator-facing UX lessons from mature screening t
    - keep lower-value technical detail expandable
    - reduce cognitive load by grouping results into sanctions, warnings/watchlists, ownership/control, adverse media, and source gaps
 
+### Memory boundary
+
+If Redis Agent Memory Server is added, it should be used with strict boundaries:
+
+- **Canonical / regulated records stay in Prisma**
+  - case records
+  - source coverage
+  - findings
+  - match candidates
+  - ownership edges
+  - risk decisions
+  - reports
+  - audit events
+
+- **Memory server is for contextual enrichment**
+  - working memory summaries for current case execution
+  - long-term reusable memory about analyst preferences, prior investigative patterns, and source heuristics
+  - retrieval of relevant prior context before agent steps
+
+- **Do not let memory replace evidence**
+  - memory retrieval can influence search strategy or analyst context
+  - memory retrieval cannot be treated as a confirmed source in the final report
+
 ---
 
 ## 7. Agent System
@@ -352,9 +390,10 @@ The OSINT subsystem enriches case investigations with bounded lead discovery and
 
 ### MVP tool stack
 
-- **Google Search API**: primary discovery
-- **Jina**: extraction and reader
-- **Exa**: semantic lead expansion
+- **Tavily Search**: primary discovery
+- **Tavily Extract**: clean content extraction from URLs
+- **Tavily Crawl / Map**: site structure discovery and bounded crawling
+- **Tavily Research**: deeper multi-step research when needed
 
 ### Lead model
 
@@ -414,6 +453,19 @@ Each run records:
 ### Shared source cache
 
 Official-source responses may be cached and reused if allowed by source freshness policy. Findings remain case-local.
+
+### Agent memory strategy
+
+Redis Agent Memory Server is a viable future memory layer because its official docs describe:
+- a two-tier memory system
+- semantic, keyword, and hybrid search
+- REST and MCP interfaces
+- working memory plus long-term memory
+
+Architectural recommendation:
+- keep Prisma as the canonical case store
+- use Redis Agent Memory only as auxiliary memory for agents and analyst context
+- gate any cross-case retrieval behind policy and provenance rules
 
 ---
 
@@ -841,6 +893,7 @@ Use **AI SDK plus a custom deterministic workflow engine** for MVP.
 - agent tasks are bounded and narrow
 - risk and matching logic are deterministic services
 - the app already needs explicit case tables, events, and source coverage
+- Tavily can cover the MVP web-search surface with fewer moving parts than a split Google/Jina/Exa stack
 
 ### Why LangGraph is deferred
 
@@ -899,10 +952,17 @@ Deliver a working UK-focused slice:
 - simple 50% evaluator
 
 #### Phase 4: OSINT subsystem
-- Google API discovery
-- Jina extraction
-- Exa lead expansion
+- Tavily search
+- Tavily extract
+- Tavily crawl / map
+- Tavily research
 - lead verification/conversion flow
+
+#### Phase 4.5: Agent Memory (Optional)
+- Redis Agent Memory proof of concept
+- working-memory integration for long-running case execution
+- memory retrieval boundaries and provenance rules
+- no replacement of canonical case/audit records
 
 #### Phase 5: Risk + review + reports
 - deterministic policy engine
