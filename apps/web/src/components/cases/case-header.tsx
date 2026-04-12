@@ -4,15 +4,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { isFinalReportReady, openFinalReportWindow } from "@/lib/final-report";
 
 export function CaseHeader(props: {
   caseId: string;
+  caseStatus: string;
   subjectName: string;
   riskLabel: string;
   stageLabel: string;
   statusLabel: string;
   onChanged?: () => void;
 }) {
+  const canOpenFinalReport = isFinalReportReady(props.caseStatus);
   const router = useRouter();
   const [pendingAction, setPendingAction] = useState<"start" | "cancel" | null>(
     null
@@ -60,6 +63,21 @@ export function CaseHeader(props: {
             disabled={pendingAction !== null}
           >
             {pendingAction === "start" ? "Starting..." : "Start workflow"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              openFinalReportWindow(window, props.caseId);
+            }}
+            disabled={pendingAction !== null || !canOpenFinalReport}
+            title={
+              canOpenFinalReport
+                ? "Open the final HTML report in a new tab."
+                : "Final reports are available after analyst review is complete."
+            }
+          >
+            Open final report
           </Button>
           <Button
             type="button"

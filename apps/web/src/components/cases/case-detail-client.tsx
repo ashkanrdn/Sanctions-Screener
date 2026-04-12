@@ -26,6 +26,7 @@ type ReviewPayload = {
   caseRecord: {
     id: string;
     mode: string;
+    status: string;
   };
   primarySubject: {
     displayName: string;
@@ -75,6 +76,7 @@ export function CaseDetailClient(props: { caseId: string }) {
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-6 px-6 py-10">
       <CaseHeader
         caseId={data.caseRecord.id}
+        caseStatus={data.caseRecord.status}
         subjectName={subjectName}
         riskLabel={data.workflowHeader.riskLabel}
         stageLabel={data.workflowHeader.stageLabel}

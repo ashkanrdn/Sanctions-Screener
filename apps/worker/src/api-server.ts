@@ -24,6 +24,7 @@ import {
 } from "@aml-dd/db";
 
 import { generateCaseReport } from "./jobs/report-generator";
+import { createFinalHtmlReport } from "./jobs/final-html-report-generator";
 import { executeDeepInvestigation } from "./jobs/investigation-executor";
 
 import type { PrismaDb } from "../../web/src/server/cases/serializers";
@@ -276,6 +277,29 @@ export function startApiServer(options: {
         }
 
         return writeJson(response, 201, report);
+      }
+
+      const finalHtmlReportMatch = url.pathname.match(/^\/cases\/([^/]+)\/final-html-report$/);
+      if (method === "POST" && finalHtmlReportMatch) {
+        const caseId = finalHtmlReportMatch[1];
+        if (!caseId) {
+          return writeJson(response, 400, { error: "Missing case id" });
+        }
+
+        try {
+          const report = await createFinalHtmlReport(db as never, caseId);
+          return writeJson(response, 200, report);
+        } catch (error) {
+          if (
+            error instanceof Error &&
+            error.message ===
+              "Final HTML reports are only available after analyst review is complete."
+          ) {
+            return writeJson(response, 409, { error: error.message });
+          }
+
+          throw error;
+        }
       }
 
       const investigationReportsLatestMatch = url.pathname.match(

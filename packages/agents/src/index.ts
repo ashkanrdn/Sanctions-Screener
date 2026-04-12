@@ -14,3 +14,4 @@ export * from "./specialists/key-person";
 export * from "./specialists/adverse-media";
 export * from "./specialists/narrative";
 export * from "./investigation-coordinator";
+export * from "./final-html-report";
