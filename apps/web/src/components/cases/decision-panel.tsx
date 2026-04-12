@@ -67,91 +67,93 @@ export function DecisionPanel(props: {
       title="Decision panel"
       subtitle="Dispose findings and record the analyst's final rating."
     >
-      <div className="space-y-4">
-        <div className="text-sm">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Suggested risk</p>
-          <p className="mt-0.5 font-medium">{suggestedDecision?.rating ?? "—"}</p>
-          {suggestedDecision ? (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {suggestedDecision.rationale}
-            </p>
-          ) : null}
-        </div>
+      <div className="h-[min(28rem,45vh)] overflow-y-auto overflow-x-hidden overscroll-y-contain [scrollbar-gutter:stable] pr-1">
+        <div className="space-y-4">
+          <div className="text-sm">
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Suggested risk</p>
+            <p className="mt-0.5 font-medium">{suggestedDecision?.rating ?? "—"}</p>
+            {suggestedDecision ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {suggestedDecision.rationale}
+              </p>
+            ) : null}
+          </div>
 
-        <div className="space-y-3">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Pending findings ({pendingFindings.length})
-          </p>
-          {pendingFindings.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No unresolved findings remain.
+          <div className="space-y-3">
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+              Pending findings ({pendingFindings.length})
             </p>
-          ) : (
-            pendingFindings.map((finding) => (
-              <FindingDecisionCard
-                key={finding.id}
-                caseId={props.caseId}
-                finding={finding}
-                onChanged={props.onChanged}
+            {pendingFindings.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No unresolved findings remain.
+              </p>
+            ) : (
+              pendingFindings.map((finding) => (
+                <FindingDecisionCard
+                  key={finding.id}
+                  caseId={props.caseId}
+                  finding={finding}
+                  onChanged={props.onChanged}
+                />
+              ))
+            )}
+          </div>
+
+          <div className="space-y-3 border-t border-border pt-4">
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Final analyst rating</p>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs text-muted-foreground">Rating</span>
+              <select
+                value={rating}
+                onChange={(event) => {
+                  setRating(event.target.value);
+                }}
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              >
+                <option value="low">Low</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+                <option value="incomplete">Incomplete</option>
+              </select>
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs text-muted-foreground">Reason code</span>
+              <input
+                value={reasonCode}
+                onChange={(event) => {
+                  setReasonCode(event.target.value);
+                }}
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                placeholder="manual-review-complete"
               />
-            ))
-          )}
-        </div>
+            </label>
 
-        <div className="space-y-3 border-t border-border pt-4">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Final analyst rating</p>
+            <label className="block space-y-1.5">
+              <span className="text-xs text-muted-foreground">Rationale</span>
+              <textarea
+                value={rationale}
+                onChange={(event) => {
+                  setRationale(event.target.value);
+                }}
+                className="min-h-20 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                placeholder="Summarize why this rating should stand."
+              />
+            </label>
 
-          <label className="block space-y-1.5">
-            <span className="text-xs text-muted-foreground">Rating</span>
-            <select
-              value={rating}
-              onChange={(event) => {
-                setRating(event.target.value);
+            {error ? <p className="text-sm text-destructive">{error}</p> : null}
+
+            <Button
+              type="button"
+              disabled={submittingReview}
+              onClick={() => {
+                void submitReview();
               }}
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
             >
-              <option value="low">Low</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-              <option value="incomplete">Incomplete</option>
-            </select>
-          </label>
-
-          <label className="block space-y-1.5">
-            <span className="text-xs text-muted-foreground">Reason code</span>
-            <input
-              value={reasonCode}
-              onChange={(event) => {
-                setReasonCode(event.target.value);
-              }}
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-              placeholder="manual-review-complete"
-            />
-          </label>
-
-          <label className="block space-y-1.5">
-            <span className="text-xs text-muted-foreground">Rationale</span>
-            <textarea
-              value={rationale}
-              onChange={(event) => {
-                setRationale(event.target.value);
-              }}
-              className="min-h-20 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-              placeholder="Summarize why this rating should stand."
-            />
-          </label>
-
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
-
-          <Button
-            type="button"
-            disabled={submittingReview}
-            onClick={() => {
-              void submitReview();
-            }}
-          >
-            {submittingReview ? "Saving review..." : "Record analyst decision"}
-          </Button>
+              {submittingReview ? "Saving review..." : "Record analyst decision"}
+            </Button>
+          </div>
         </div>
       </div>
     </Panel>

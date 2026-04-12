@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sanctrust Hackathon Deck</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #000000;
+        --surface: #ffffff;
+        --surface-2: #ffffff;
+        --ink: #000000;
+        --muted: rgba(0, 0, 0, 0.66);
+        --line: rgba(0, 0, 0, 0.16);
+        --line-strong: rgba(0, 0, 0, 0.42);
+        --critical: #000000;
+        --warning: #000000;
+        --safe: #000000;
+        --accent: #000000;
+        --shadow: none;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        font-family: "Oxanium", sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .toolbar {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(0, 0, 0, 0.96);
+      }
+
+      .toolbar-brand {
+        display: flex;
+        align-items: baseline;
+        gap: 0.9rem;
+      }
+
+      .toolbar-kicker,
+      .eyebrow,
+      .label,
+      .chip,
+      .metric-label,
+      .notes-label,
+      .source-list strong {
+        font-family: "JetBrains Mono", monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+      }
+
+      .toolbar-kicker {
+        font-size: 0.65rem;
+        color: rgba(255, 255, 255, 0.62);
+      }
+
+      .toolbar-title {
+        font-size: 1rem;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+      }
+
+      .toolbar-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+
+      .toolbar button,
+      .toolbar a {
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        background: transparent;
+        color: #ffffff;
+        padding: 0.65rem 0.9rem;
+        border-radius: 0;
+        font: inherit;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background 120ms ease, border-color 120ms ease,
+          transform 120ms ease;
+      }
+
+      .toolbar button:hover,
+      .toolbar a:hover {
+        background: #ffffff;
+        color: #000000;
+        border-color: #ffffff;
+        transform: translateY(-1px);
+      }
+
+      .progress {
+        min-width: 4.75rem;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.74);
+        font-size: 0.82rem;
+      }
+
+      .deck {
+        height: 100vh;
+        overflow-y: auto;
+        scroll-snap-type: y mandatory;
+        scroll-behavior: smooth;
+        padding-top: 4.75rem;
+      }
+
+      .slide {
+        min-height: calc(100vh - 4.75rem);
+        scroll-snap-align: start;
+        padding: 1.5rem;
+        display: grid;
+        place-items: center;
+      }
+
+      .frame {
+        position: relative;
+        width: min(1280px, calc((100vh - 8.5rem) * 16 / 9), calc(100vw - 3rem));
+        aspect-ratio: 16 / 9;
+        min-height: 0;
+        padding: 2rem;
+        border: 1px solid var(--line);
+        border-radius: 0;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .frame::before {
+        display: none;
+      }
+
+      .eyebrow {
+        position: relative;
+        z-index: 1;
+        margin: 0 0 1.1rem;
+        font-size: 0.72rem;
+        color: var(--muted);
+      }
+
+      .slide-grid {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1.18fr) minmax(280px, 0.82fr);
+        gap: 1.5rem;
+        align-items: stretch;
+      }
+
+      .headline {
+        margin: 0 0 1rem;
+        font-size: clamp(2.6rem, 4.8vw, 4.6rem);
+        line-height: 0.94;
+        letter-spacing: -0.06em;
+        max-width: 10ch;
+      }
+
+      .subhead {
+        margin: 0 0 1.5rem;
+        max-width: 48rem;
+        font-size: 1rem;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      .bullets {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 0.95rem;
+      }
+
+      .bullets li {
+        display: grid;
+        grid-template-columns: 0.8rem 1fr;
+        gap: 0.95rem;
+        align-items: start;
+        font-size: 1.02rem;
+        line-height: 1.45;
+      }
+
+      .bullets li::before {
+        content: "";
+        width: 0.58rem;
+        height: 0.58rem;
+        margin-top: 0.45rem;
+        border-radius: 0;
+        background: var(--ink);
+      }
+
+      .visual {
+        display: grid;
+        gap: 0.95rem;
+        align-content: start;
+      }
+
+      .panel,
+      .metric,
+      .step,
+      .pillar,
+      .vision-card,
+      .team-card {
+        padding: 1rem 1.05rem;
+        border: 1px solid var(--line);
+        border-radius: 0;
+        background: #ffffff;
+      }
+
+      .panel {
+        background: var(--surface-2);
+      }
+
+      .panel-title,
+      .metric-value,
+      .step-index,
+      .vision-title,
+      .team-title {
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      .panel-title,
+      .label,
+      .metric-label {
+        font-size: 0.72rem;
+        color: var(--muted);
+      }
+
+      .panel-copy {
+        margin: 0.55rem 0 0;
+        font-size: 0.95rem;
+        line-height: 1.45;
+      }
+
+      .metric-grid,
+      .trust-grid,
+      .vision-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.95rem;
+      }
+
+      .metric-value {
+        font-size: clamp(1.9rem, 4vw, 3.3rem);
+        line-height: 0.92;
+        letter-spacing: -0.08em;
+        margin: 0.4rem 0 0;
+      }
+
+      .critical {
+        color: var(--critical);
+      }
+
+      .warning {
+        color: var(--warning);
+      }
+
+      .safe {
+        color: var(--safe);
+      }
+
+      .blue {
+        color: var(--accent);
+      }
+
+      .stack {
+        display: grid;
+        gap: 0.9rem;
+      }
+
+      .stack .panel {
+        min-height: 0;
+      }
+
+      .pathway {
+        display: grid;
+        gap: 0.8rem;
+      }
+
+      .pathway-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.8rem;
+      }
+
+      .source-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-top: 0.8rem;
+      }
+
+      .chip {
+        padding: 0.3rem 0.5rem;
+        border-radius: 0;
+        border: 1px solid var(--line);
+        font-size: 0.62rem;
+        color: var(--muted);
+        background: #ffffff;
+      }
+
+      .workflow {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.8rem;
+        align-items: stretch;
+      }
+
+      .step {
+        display: grid;
+        gap: 0.75rem;
+        grid-template-rows: auto auto 1fr;
+      }
+
+      .step-index {
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      .step-title {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 1.2;
+      }
+
+      .step-copy {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+
+      .truth-bar {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        margin-top: 1rem;
+        padding: 0.9rem 1rem;
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--accent);
+        background: #ffffff;
+        border-radius: 0;
+        font-size: 0.92rem;
+        line-height: 1.45;
+      }
+
+      .notes {
+        display: none;
+        position: relative;
+        z-index: 1;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px dashed var(--line-strong);
+      }
+
+      body.show-notes .notes {
+        display: grid;
+        gap: 0.75rem;
+      }
+
+      .notes-label {
+        font-size: 0.68rem;
+        color: var(--muted);
+      }
+
+      .notes p,
+      .notes li {
+        margin: 0;
+        font-size: 0.88rem;
+        line-height: 1.52;
+        color: var(--muted);
+      }
+
+      .notes ul {
+        margin: 0;
+        padding-left: 1rem;
+        display: grid;
+        gap: 0.4rem;
+      }
+
+      .source-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        align-items: center;
+      }
+
+      .source-list a {
+        color: var(--accent);
+        text-decoration: none;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.24);
+      }
+
+      .team-card {
+        display: grid;
+        gap: 0.8rem;
+        align-content: start;
+      }
+
+      .team-copy,
+      .vision-copy {
+        margin: 0;
+        font-size: 0.95rem;
+        line-height: 1.48;
+        color: var(--muted);
+      }
+
+      .team-placeholder {
+        padding: 0.85rem 0.95rem;
+        border: 1px dashed var(--line-strong);
+        border-radius: 0;
+        font-size: 0.88rem;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .vision-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .vision-card {
+        min-height: 10.5rem;
+      }
+
+      .vision-title {
+        margin: 0 0 0.55rem;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+
+      .vision-card h3 {
+        margin: 0 0 0.6rem;
+        font-size: 1.15rem;
+        line-height: 1.15;
+      }
+
+      .mini-list {
+        display: grid;
+        gap: 0.45rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .mini-list li {
+        font-size: 0.9rem;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+
+      @media (max-width: 1100px) {
+        .slide-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .workflow,
+        .vision-grid,
+        .pathway-row {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 760px) {
+        .toolbar {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .toolbar-brand,
+        .toolbar-controls {
+          justify-content: space-between;
+        }
+
+        .deck {
+          padding-top: 7.25rem;
+        }
+
+        .slide {
+          padding: 0.7rem;
+        }
+
+        .frame {
+          width: min(calc((100vh - 10rem) * 16 / 9), calc(100vw - 1.4rem));
+          padding: 1.05rem;
+          border-radius: 0;
+        }
+
+        .headline {
+          font-size: clamp(2rem, 11vw, 3rem);
+        }
+
+        .workflow,
+        .metric-grid,
+        .trust-grid,
+        .vision-grid,
+        .pathway-row {
+          grid-template-columns: 1fr;
+        }
+
+        .toolbar-controls {
+          flex-wrap: wrap;
+        }
+      }
+
+      @media print {
+        body {
+          background: white;
+        }
+
+        .toolbar {
+          display: none;
+        }
+
+        .deck {
+          height: auto;
+          overflow: visible;
+          padding-top: 0;
+        }
+
+        .slide {
+          min-height: auto;
+          padding: 0;
+          break-after: page;
+        }
+
+        .frame {
+          width: 100%;
+          aspect-ratio: 16 / 9;
+          min-height: 0;
+          border-radius: 0;
+          box-shadow: none;
+          border: none;
+          padding: 1rem 0;
+          background: white;
+        }
+
+        .notes {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="toolbar-brand">
+        <span class="toolbar-kicker">Hackathon Deck</span>
+        <span class="toolbar-title">Sanctrust AML Due Diligence Agent</span>
+      </div>
+      <div class="toolbar-controls">
+        <button type="button" id="prevButton">Prev</button>
+        <div class="progress" id="progressLabel">Slide 1 / 5</div>
+        <button type="button" id="nextButton">Next</button>
+        <button type="button" id="notesButton">Toggle Notes</button>
+        <button type="button" id="printButton">Print / PDF</button>
+      </div>
+    </header>
+
+    <main class="deck" id="deck">
+      <article class="slide" data-slide="1" id="slide-1">
+        <div class="frame">
+          <p class="eyebrow">Slide 1 / The Problem</p>
+          <div class="slide-grid">
+            <section>
+              <h1 class="headline">The cost of getting it wrong is already enormous.</h1>
+              <p class="subhead">
+                Sanctions due diligence is still treated like desk research, even though the
+                exposure looks like enterprise risk.
+              </p>
+              <ul class="bullets">
+                <li>
+                  <span>Treasury’s 2023 Binance action paired a <strong>$968M OFAC settlement</strong>
+                  with a <strong>$3.4B FinCEN settlement</strong>.</span>
+                </li>
+                <li>
+                  <span>Sanctions liability can attach even when a firm did not intend to violate the rules.</span>
+                </li>
+                <li>
+                  <span>Analysts still stitch together list hits, registry checks, adverse media, and notes by hand.</span>
+                </li>
+                <li>
+                  <span>The result is slower onboarding, inconsistent judgment, and weak defensibility when regulators ask why.</span>
+                </li>
+              </ul>
+            </section>
+
+            <aside class="visual">
+              <div class="metric-grid">
+                <div class="metric">
+                  <div class="metric-label">OFAC settlement</div>
+                  <p class="metric-value critical">$968M</p>
+                </div>
+                <div class="metric">
+                  <div class="metric-label">FinCEN settlement</div>
+                  <p class="metric-value warning">$3.4B</p>
+                </div>
+                <div class="metric">
+                  <div class="metric-label">Liability model</div>
+                  <p class="metric-value blue">Strict</p>
+                </div>
+                <div class="metric">
+                  <div class="metric-label">Current ops</div>
+                  <p class="metric-value">Manual</p>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title">Committee framing</div>
+                <p class="panel-copy">
+                  This is not an “AI efficiency” problem first. It is a regulatory exposure problem
+                  with an operations bottleneck underneath it.
+                </p>
+              </div>
+            </aside>
+          </div>
+
+          <div class="notes">
+            <div class="notes-label">Presenter Notes</div>
+            <p>
+              Lead with loss aversion. The committee should feel that sanctions screening is one of
+              the clearest places where slow manual work turns into enterprise risk.
+            </p>
+            <ul>
+              <li>
+                Use Binance as the anchor example, because it ties AML and sanctions failures
+                directly to a major crypto venue rather than a distant legacy-bank story.
+              </li>
+              <li>
+                Then pivot: today’s workflow is still analyst-heavy, even though the research steps
+                are repetitive and evidence-oriented.
+              </li>
+            </ul>
+            <div class="source-list">
+              <strong>External sources:</strong>
+              <a href="https://home.treasury.gov/news/press-releases/jy1925" target="_blank" rel="noreferrer">Treasury Binance settlement release</a>
+              <a href="https://ofac.treasury.gov/faqs/65" target="_blank" rel="noreferrer">OFAC FAQ on strict liability</a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="2" id="slide-2">
+        <div class="frame">
+          <p class="eyebrow">Slide 2 / The Solution</p>
+          <div class="slide-grid">
+            <section>
+              <h2 class="headline">Sanctrust turns counterparty screening into an agentic, reviewable workflow.</h2>
+              <p class="subhead">
+                The product is not a chatbot for compliance. It is a case system that automates
+                research, structures evidence, and leaves the analyst with a defensible review step.
+              </p>
+              <ul class="bullets">
+                <li>
+                  <span>Queue a counterparty once; the system researches, structures, and summarizes the case automatically.</span>
+                </li>
+                <li>
+                  <span>It combines deterministic screening, agentic enrichment, and a human review boundary.</span>
+                </li>
+                <li>
+                  <span>Output is a structured risk record: findings, leads, source coverage, events, reports, and a suggested rating.</span>
+                </li>
+                <li>
+                  <span>Built for fintechs, crypto firms, and financial institutions that need speed without sacrificing defensibility.</span>
+                </li>
+              </ul>
+            </section>
+
+            <aside class="visual stack">
+              <div class="panel">
+                <div class="panel-title">Deterministic core</div>
+                <p class="panel-copy">
+                  Policy-selected sources, PostgreSQL trigram retrieval, and explicit risk rules.
+                </p>
+              </div>
+              <div class="panel">
+                <div class="panel-title">Agentic lanes</div>
+                <p class="panel-copy">
+                  Entity resolution, OSINT lead generation, sanctions reasoning, and optional deep investigation.
+                </p>
+              </div>
+              <div class="panel">
+                <div class="panel-title">Human boundary</div>
+                <p class="panel-copy">
+                  Analysts verify, dismiss, or convert leads and own the final review decision before final output.
+                </p>
+              </div>
+            </aside>
+          </div>
+
+          <div class="notes">
+            <div class="notes-label">Presenter Notes</div>
+            <p>
+              The most important persuasion move here is reducing ambiguity. We are not asking the
+              buyer to replace compliance judgment with a black box. We are showing a controlled
+              operating model where agents do the research work and people keep the accountability.
+            </p>
+            <ul>
+              <li>
+                The code already persists leads, findings, source coverage, risk decisions, case
+                events, investigation reports, and final reports as first-class records.
+              </li>
+              <li>
+                That means the system output is inspectable and governable, not just generative text.
+              </li>
+            </ul>
+            <div class="source-list">
+              <strong>Grounded in repo:</strong>
+              <span>packages/db/prisma/schema.prisma</span>
+              <span>apps/web/src/server/cases/service.ts</span>
+              <span>apps/worker/src/jobs/report-generator.ts</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="3" id="slide-3">
+        <div class="frame">
+          <p class="eyebrow">Slide 3 / How It Works</p>
+          <section>
+            <h2 class="headline" style="max-width: 13ch;">A hybrid workflow: automated research first, analyst decision last.</h2>
+            <p class="subhead">
+              This slide is deliberately grounded in the current MVP, not an imagined future stack.
+            </p>
+          </section>
+
+          <div class="workflow">
+            <div class="step">
+              <div class="step-index">01</div>
+              <h3 class="step-title">Entity input</h3>
+              <p class="step-copy">
+                A case is created in the web app and queued for the worker.
+              </p>
+            </div>
+            <div class="step">
+              <div class="step-index">02</div>
+              <h3 class="step-title">Policy-scoped screening</h3>
+              <p class="step-copy">
+                Active sources are selected by policy. Current code covers OFAC SDN, OFAC CONS,
+                BIS Denied, and US Trade CSL under policy v3.
+              </p>
+            </div>
+            <div class="step">
+              <div class="step-index">03</div>
+              <h3 class="step-title">Registry + OSINT</h3>
+              <p class="step-copy">
+                Companies House enriches structured ownership context; Tavily drives web search,
+                extraction, and adverse-media lead generation.
+              </p>
+            </div>
+            <div class="step">
+              <div class="step-index">04</div>
+              <h3 class="step-title">Risk synthesis</h3>
+              <p class="step-copy">
+                Deterministic policy scoring and agent reasoning combine into a suggested risk view.
+              </p>
+            </div>
+            <div class="step">
+              <div class="step-index">05</div>
+              <h3 class="step-title">Human review + output</h3>
+              <p class="step-copy">
+                Analysts review evidence, close gaps, and unlock the final HTML report.
+              </p>
+            </div>
+          </div>
+
+          <div class="truth-bar">
+            <strong>Current MVP truth:</strong>
+            <span>
+              OpenSanctions aggregate collections are already mapped but dormant until policy scope
+              expands. UN, EU, and PEP coverage belong in the roadmap, not in today’s product claim.
+            </span>
+          </div>
+
+          <div class="source-strip">
+            <span class="chip">Next.js case UI</span>
+            <span class="chip">Worker tick runner</span>
+            <span class="chip">OpenSanctions fixtures</span>
+            <span class="chip">Companies House</span>
+            <span class="chip">Tavily</span>
+            <span class="chip">Optional Gemini deep investigation</span>
+          </div>
+
+          <div class="notes">
+            <div class="notes-label">Presenter Notes</div>
+            <p>
+              This is where we build trust by being precise. If asked whether we already cover UN,
+              EU, or PEP databases, the honest answer is: not in the current MVP path. The current
+              implementation is OFAC/BIS/CSL-centric, plus registry and web enrichment.
+            </p>
+            <ul>
+              <li>
+                The reason that honesty helps us is that the architecture is already designed for
+                policy-controlled expansion, not one-off rewrites.
+              </li>
+              <li>
+                The agentic story is strongest when paired with concrete workflow phases and
+                explicit data boundaries.
+              </li>
+            </ul>
+            <div class="source-list">
+              <strong>Grounded in repo:</strong>
+              <span>packages/workflow/src/phases.ts</span>
+              <span>apps/worker/src/jobs/case-runner.ts</span>
+              <span>apps/worker/src/jobs/sanctions-executor.ts</span>
+              <span>packages/connectors/src/sanctions/registry-data.json</span>
+              <span>packages/policy/src/config/ofac-demo-policy.v3.json</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="4" id="slide-4">
+        <div class="frame">
+          <p class="eyebrow">Slide 4 / Why It Matters</p>
+          <div class="slide-grid">
+            <section>
+              <h2 class="headline">Enterprise agent adoption only works when control is built in.</h2>
+              <p class="subhead">
+                In compliance, “faster AI” is not enough. Enterprises need bounded automation,
+                graceful fallback behavior, and a defensible record of what happened.
+              </p>
+              <ul class="bullets">
+                <li>
+                  <span>Sanctions, export controls, and national-security-driven restrictions are widening the compliance perimeter.</span>
+                </li>
+                <li>
+                  <span>In that environment, speed without traceability becomes a liability, not an advantage.</span>
+                </li>
+                <li>
+                  <span>Sanctrust shows a safer adoption pattern: policy-scoped sources, optional agentic services, event trace, and analyst sign-off.</span>
+                </li>
+                <li>
+                  <span>The value is bigger than one workflow: it is a reusable model for enterprise-grade agentic operations.</span>
+                </li>
+              </ul>
+            </section>
+
+            <aside class="visual">
+              <div class="trust-grid">
+                <div class="pillar">
+                  <div class="label">Guardrail 01</div>
+                  <p class="panel-copy">Agents are additive, not mandatory.</p>
+                </div>
+                <div class="pillar">
+                  <div class="label">Guardrail 02</div>
+                  <p class="panel-copy">Provider outages are recorded, not hidden.</p>
+                </div>
+                <div class="pillar">
+                  <div class="label">Guardrail 03</div>
+                  <p class="panel-copy">Workflow advances to analyst review instead of stalling indefinitely.</p>
+                </div>
+                <div class="pillar">
+                  <div class="label">Guardrail 04</div>
+                  <p class="panel-copy">Low-risk closure is blocked when evidence remains unresolved.</p>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title">The real sell</div>
+                <p class="panel-copy">
+                  We are not only pitching a compliance product. We are pitching an enterprise-safe
+                  way to operationalize agents in regulated workflows.
+                </p>
+              </div>
+            </aside>
+          </div>
+
+          <div class="notes">
+            <div class="notes-label">Presenter Notes</div>
+            <p>
+              This slide addresses the committee’s anxiety directly. Most enterprise buyers do not
+              fear lack of AI capability; they fear lack of control, unclear failure modes, and weak
+              auditability.
+            </p>
+            <ul>
+              <li>
+                The repo already includes tests proving graceful degradation when Gemini is absent.
+              </li>
+              <li>
+                It also proves that low-risk decisions cannot be finalized while material evidence
+                remains unresolved.
+              </li>
+              <li>
+                That is the bridge from hackathon demo to enterprise relevance.
+              </li>
+            </ul>
+            <div class="source-list">
+              <strong>Grounded in repo:</strong>
+              <span>apps/worker/tests/deep-investigation-graceful-degradation.test.ts</span>
+              <span>apps/worker/tests/review-boundary.test.ts</span>
+              <span>apps/web/tests/case-service.test.ts</span>
+            </div>
+            <div class="source-list">
+              <strong>External sources:</strong>
+              <a href="https://ofac.treasury.gov/system/files/126/virtual_currency_guidance_brochure.pdf" target="_blank" rel="noreferrer">OFAC virtual currency guidance</a>
+              <a href="https://ofac.treasury.gov/faqs/65" target="_blank" rel="noreferrer">OFAC FAQ on strict liability</a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-slide="5" id="slide-5">
+        <div class="frame">
+          <p class="eyebrow">Slide 5 / Team &amp; Vision</p>
+          <div class="slide-grid">
+            <section class="visual">
+              <div class="team-card">
+                <div class="team-title">Team</div>
+                <p class="team-copy">
+                  Position this as a team building at the intersection of compliance operations,
+                  software systems, and agentic workflow design.
+                </p>
+                <div class="team-placeholder">
+                  Add founder names, roles, and credibility markers here before submission.
+                  Suggested structure: product / engineering / compliance domain perspective.
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title">Closing line</div>
+                <p class="panel-copy">
+                  Our goal is to make institutional-grade financial crimes due diligence accessible
+                  to firms that cannot afford a large compliance department.
+                </p>
+              </div>
+            </section>
+
+            <aside class="visual">
+              <div class="vision-grid">
+                <div class="vision-card">
+                  <div class="vision-title">Today</div>
+                  <h3>Counterparty screening</h3>
+                  <ul class="mini-list">
+                    <li>Case creation, workflow automation, analyst review, final report.</li>
+                    <li>Current MVP proves the operating model.</li>
+                  </ul>
+                </div>
+                <div class="vision-card">
+                  <div class="vision-title">Next</div>
+                  <h3>Broader intelligence coverage</h3>
+                  <ul class="mini-list">
+                    <li>Expand beyond current OFAC/BIS/CSL scope.</li>
+                    <li>Add more official registries, enforcement sources, and jurisdiction depth.</li>
+                  </ul>
+                </div>
+                <div class="vision-card">
+                  <div class="vision-title">Platform</div>
+                  <h3>Enterprise agentic compliance</h3>
+                  <ul class="mini-list">
+                    <li>Reusable control layer for onboarding, monitoring, escalation, and reporting.</li>
+                    <li>Agents where they help, governance where it matters.</li>
+                  </ul>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="notes">
+            <div class="notes-label">Presenter Notes</div>
+            <p>
+              End on aspiration, but keep it believable. The committee should leave with the sense
+              that this is both a credible near-term product and a broader enterprise pattern.
+            </p>
+            <ul>
+              <li>
+                If asked about roadmap, describe source expansion as a policy and connector problem,
+                not a product reinvention problem.
+              </li>
+              <li>
+                If asked about moat, point to the combination of workflow design, evidence model,
+                and safe agent orchestration in a regulated domain.
+              </li>
+            </ul>
+            <div class="source-list">
+              <strong>Grounded in repo:</strong>
+              <span>apps/web</span>
+              <span>apps/worker</span>
+              <span>packages/agents</span>
+              <span>packages/policy</span>
+              <span>packages/db</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <script>
+      const deck = document.getElementById("deck");
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const progressLabel = document.getElementById("progressLabel");
+      const prevButton = document.getElementById("prevButton");
+      const nextButton = document.getElementById("nextButton");
+      const notesButton = document.getElementById("notesButton");
+      const printButton = document.getElementById("printButton");
+
+      let activeIndex = 0;
+
+      function updateProgress(index) {
+        activeIndex = index;
+        progressLabel.textContent = `Slide ${index + 1} / ${slides.length}`;
+      }
+
+      function goToSlide(index) {
+        const target = slides[index];
+        if (!target) return;
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((left, right) => right.intersectionRatio - left.intersectionRatio)[0];
+
+          if (!visible) return;
+
+          const index = slides.indexOf(visible.target);
+          if (index >= 0) {
+            updateProgress(index);
+          }
+        },
+        {
+          root: deck,
+          threshold: [0.45, 0.7]
+        }
+      );
+
+      slides.forEach((slide) => observer.observe(slide));
+      updateProgress(0);
+
+      prevButton.addEventListener("click", () => goToSlide(Math.max(activeIndex - 1, 0)));
+      nextButton.addEventListener("click", () => goToSlide(Math.min(activeIndex + 1, slides.length - 1)));
+      notesButton.addEventListener("click", () => {
+        document.body.classList.toggle("show-notes");
+      });
+      printButton.addEventListener("click", () => window.print());
+
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowRight" || event.key === "PageDown") {
+          event.preventDefault();
+          goToSlide(Math.min(activeIndex + 1, slides.length - 1));
+        }
+
+        if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          goToSlide(Math.max(activeIndex - 1, 0));
+        }
+
+        if (event.key.toLowerCase() === "n") {
+          document.body.classList.toggle("show-notes");
+        }
+      });
+    </script>
+  </body>
+</html>
