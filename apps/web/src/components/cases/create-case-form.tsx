@@ -164,8 +164,7 @@ const DEFAULT_CASE_VALUES = {
   nationality: "",
   dateOfBirth: "",
   registrationNumber: "",
-  website: "",
-  mode: "quick_screen"
+  website: ""
 } as const;
 
 export function CreateCaseForm() {
@@ -187,8 +186,7 @@ export function CreateCaseForm() {
       ...(nationality ? { nationality: [nationality] } : {}),
       dateOfBirth: String(formData.get("dateOfBirth") ?? ""),
       registrationNumber: String(formData.get("registrationNumber") ?? ""),
-      website: String(formData.get("website") ?? ""),
-      mode: String(formData.get("mode") ?? "quick_screen")
+      website: String(formData.get("website") ?? "")
     };
 
     const response = await fetch("/api/cases", {
@@ -310,18 +308,6 @@ export function CreateCaseForm() {
           className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
           placeholder="https://example.com"
         />
-      </label>
-
-      <label className="block space-y-2">
-        <span className="text-sm font-medium">Mode</span>
-        <select
-          name="mode"
-          defaultValue={DEFAULT_CASE_VALUES.mode}
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="quick_screen">Quick screen</option>
-          <option value="enhanced_dd">Enhanced DD</option>
-        </select>
       </label>
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
