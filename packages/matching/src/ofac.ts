@@ -28,17 +28,25 @@ type RawOpenSanctionsRecord = {
   properties?: Record<string, unknown>;
 };
 
+type NameMatchStrategy =
+  | "official_name"
+  | "derived_family_name_first"
+  | "derived_token_omission"
+  | "derived_family_name_first_token_omission";
+
 type SearchRow = {
   entityId: string;
   entityType: ScreeningEntityType;
   normalizedName: string;
   aliasLabel: string;
+  matchStrategy: NameMatchStrategy;
 };
 
 type TrigramRow = {
   entity_id: string;
   alias_label: string;
   normalized_name: string;
+  match_strategy: NameMatchStrategy;
   score: number;
 };
 
@@ -105,6 +113,7 @@ export type OpenSanctionsSnapshot = {
 export type RetrievedSanctionsCandidate = {
   entity: OpenSanctionsEntity;
   matchedAlias: string;
+  matchStrategy: NameMatchStrategy;
   score: number;
   variant: IdentityVariant;
 };
@@ -193,6 +202,7 @@ export async function retrieveSanctionsCandidates(
   const entityIds = searchRows.map((row) => row.entityId);
   const normalizedNames = searchRows.map((row) => row.normalizedName);
   const aliasLabels = searchRows.map((row) => row.aliasLabel);
+  const matchStrategies = searchRows.map((row) => row.matchStrategy);
   const entityById = new Map(snapshot.entities.map((entity) => [entity.sourceEntityId, entity]));
 
   const threshold = options.threshold ?? (entityType === "person" ? 0.84 : 0.8);
@@ -207,17 +217,19 @@ export async function retrieveSanctionsCandidates(
           FROM unnest(
             $1::text[],
             $2::text[],
-            $3::text[]
-          ) AS alias(entity_id, normalized_name, alias_label)
+            $3::text[],
+            $4::text[]
+          ) AS alias(entity_id, normalized_name, alias_label, match_strategy)
         ),
         scored AS (
           SELECT
             entity_id,
             alias_label,
             normalized_name,
+            match_strategy,
             GREATEST(
-              similarity(normalized_name, $4::text),
-              word_similarity(normalized_name, $4::text)
+              similarity(normalized_name, $5::text),
+              word_similarity(normalized_name, $5::text)
             ) AS score
           FROM candidate_aliases
         ),
@@ -226,19 +238,21 @@ export async function retrieveSanctionsCandidates(
             entity_id,
             alias_label,
             normalized_name,
+            match_strategy,
             score
           FROM scored
-          WHERE score >= $5
+          WHERE score >= $6
           ORDER BY entity_id, score DESC, alias_label ASC
         )
-        SELECT entity_id, alias_label, normalized_name, score
+        SELECT entity_id, alias_label, normalized_name, match_strategy, score
         FROM filtered
         ORDER BY score DESC, entity_id ASC
-        LIMIT $6
+        LIMIT $7
       `,
       entityIds,
       normalizedNames,
       aliasLabels,
+      matchStrategies,
       variant.normalized,
       threshold,
       limitPerVariant
@@ -250,10 +264,16 @@ export async function retrieveSanctionsCandidates(
         continue;
       }
 
+      const score = capScoreForMatchStrategy(Number(row.score), row.match_strategy);
+      if (score < threshold) {
+        continue;
+      }
+
       const candidate: RetrievedSanctionsCandidate = {
         entity,
         matchedAlias: row.alias_label,
-        score: Number(row.score),
+        matchStrategy: row.match_strategy,
+        score,
         variant
       };
       const current = bestByEntity.get(entity.sourceEntityId);
@@ -278,7 +298,8 @@ export function assessSanctionsCandidate(input: {
     name: {
       queryVariant: variant.label,
       matchedAlias: candidate.matchedAlias,
-      sourceName: entity.primaryName
+      sourceName: entity.primaryName,
+      matchStrategy: candidate.matchStrategy
     }
   };
   const conflictingFields: Record<string, unknown> = {};
@@ -301,6 +322,13 @@ export function assessSanctionsCandidate(input: {
   );
   const exactName =
     normalizeSearchText(candidate.matchedAlias, subject.entityType) === variant.normalized;
+  const partialDerivedMatch =
+    candidate.matchStrategy === "derived_token_omission" ||
+    candidate.matchStrategy === "derived_family_name_first_token_omission";
+  const reorderedDerivedMatch =
+    candidate.matchStrategy === "derived_family_name_first";
+  const highConvictionNameMatch =
+    exactName || candidate.score >= 0.9 || candidate.matchStrategy !== "official_name";
 
   if (matchedIdentifiers.length > 0) {
     matchedFields.identifiers = matchedIdentifiers;
@@ -361,7 +389,7 @@ export function assessSanctionsCandidate(input: {
     candidate.score * 0.75 + identifierScore * 0.2 + corroborationScore * 0.05
   );
 
-  if (hasStrongConflict && (exactName || candidate.score >= 0.9)) {
+  if (hasStrongConflict && highConvictionNameMatch) {
     return {
       matchState: "no_hit",
       reasoningLevel: "conflict_found",
@@ -435,6 +463,60 @@ export function assessSanctionsCandidate(input: {
       missingFields: [...missingFields],
       assessmentSummary:
         "Exact OFAC name match found, but confirming identifiers are missing from the case input.",
+      recommendedAction: "gather_more_identifiers"
+    };
+  }
+
+  if (reorderedDerivedMatch) {
+    return {
+      matchState: "possible_hit",
+      reasoningLevel: "alias_compatible",
+      scores: {
+        overall,
+        name: roundScore(candidate.score),
+        nationality: jurisdictionMatched ? 1 : 0
+      },
+      matchedFields,
+      conflictingFields,
+      missingFields: [...missingFields],
+      assessmentSummary:
+        "High-conviction reordered person-name match found. Analyst review is required before clearance.",
+      recommendedAction: "analyst_review"
+    };
+  }
+
+  if (partialDerivedMatch && jurisdictionMatched) {
+    return {
+      matchState: "possible_hit",
+      reasoningLevel: "alias_compatible",
+      scores: {
+        overall,
+        name: roundScore(candidate.score),
+        nationality: 1
+      },
+      matchedFields,
+      conflictingFields,
+      missingFields: [...missingFields],
+      assessmentSummary:
+        "High-conviction partial person-name match found with jurisdiction corroboration. Analyst review is required.",
+      recommendedAction: "analyst_review"
+    };
+  }
+
+  if (partialDerivedMatch) {
+    return {
+      matchState: "inconclusive",
+      reasoningLevel: "fuzzy_name_only",
+      scores: {
+        overall,
+        name: roundScore(candidate.score),
+        nationality: jurisdictionMatched ? 1 : 0
+      },
+      matchedFields,
+      conflictingFields,
+      missingFields: [...missingFields],
+      assessmentSummary:
+        "High-conviction partial person-name match found, but at least one official name token is missing. Gather more identifiers before clearing.",
       recommendedAction: "gather_more_identifiers"
     };
   }
@@ -641,14 +723,42 @@ async function parseTargetsNested(
 }
 
 function buildSearchRows(entities: OpenSanctionsEntity[]): SearchRow[] {
-  return entities.flatMap((entity) =>
-    uniqueStrings(entity.searchableNames).map((aliasLabel) => ({
-      entityId: entity.sourceEntityId,
-      entityType: entity.entityType,
-      normalizedName: normalizeSearchText(aliasLabel, entity.entityType),
-      aliasLabel
-    }))
-  );
+  return entities.flatMap((entity) => {
+    const rows = new Map<string, SearchRow>();
+
+    for (const aliasLabel of uniqueStrings(entity.searchableNames)) {
+      const normalizedName = normalizeSearchText(aliasLabel, entity.entityType);
+      if (!normalizedName) {
+        continue;
+      }
+
+      const officialRow: SearchRow = {
+        entityId: entity.sourceEntityId,
+        entityType: entity.entityType,
+        normalizedName,
+        aliasLabel,
+        matchStrategy: "official_name"
+      };
+      rows.set(buildSearchRowKey(officialRow), officialRow);
+
+      if (entity.entityType !== "person") {
+        continue;
+      }
+
+      for (const signature of buildDerivedPersonSearchRows(normalizedName)) {
+        const row: SearchRow = {
+          entityId: entity.sourceEntityId,
+          entityType: entity.entityType,
+          normalizedName: signature.normalizedName,
+          aliasLabel,
+          matchStrategy: signature.matchStrategy
+        };
+        rows.set(buildSearchRowKey(row), row);
+      }
+    }
+
+    return [...rows.values()];
+  });
 }
 
 function buildContentHash(
@@ -737,6 +847,87 @@ function normalizeSearchText(
   }
 
   return tokens.join(" ");
+}
+
+function buildSearchRowKey(row: SearchRow): string {
+  return [
+    row.entityId,
+    row.entityType,
+    row.normalizedName,
+    row.aliasLabel,
+    row.matchStrategy
+  ].join("|");
+}
+
+function buildDerivedPersonSearchRows(
+  normalizedName: string
+): Array<{ normalizedName: string; matchStrategy: NameMatchStrategy }> {
+  const tokens = normalizedName.split(" ").filter(Boolean);
+  if (tokens.length < 2 || tokens.length > 4) {
+    return [];
+  }
+
+  const derived = new Map<string, { normalizedName: string; matchStrategy: NameMatchStrategy }>();
+  const familyNameFirst = [tokens.at(-1), ...tokens.slice(0, -1)]
+    .filter(Boolean)
+    .join(" ");
+
+  if (familyNameFirst && familyNameFirst !== normalizedName) {
+    derived.set(`derived_family_name_first|${familyNameFirst}`, {
+      normalizedName: familyNameFirst,
+      matchStrategy: "derived_family_name_first"
+    });
+  }
+
+  if (tokens.length >= 3) {
+    for (const omitted of buildTokenOmissionVariants(tokens)) {
+      if (omitted !== normalizedName) {
+        derived.set(`derived_token_omission|${omitted}`, {
+          normalizedName: omitted,
+          matchStrategy: "derived_token_omission"
+        });
+      }
+    }
+
+    const familyNameFirstTokens = familyNameFirst.split(" ").filter(Boolean);
+    for (const omitted of buildTokenOmissionVariants(familyNameFirstTokens)) {
+      if (omitted !== normalizedName && omitted !== familyNameFirst) {
+        derived.set(`derived_family_name_first_token_omission|${omitted}`, {
+          normalizedName: omitted,
+          matchStrategy: "derived_family_name_first_token_omission"
+        });
+      }
+    }
+  }
+
+  return [...derived.values()];
+}
+
+function buildTokenOmissionVariants(tokens: string[]): string[] {
+  if (tokens.length < 3) {
+    return [];
+  }
+
+  return tokens.map((_, omittedIndex) =>
+    tokens.filter((_, index) => index !== omittedIndex).join(" ")
+  );
+}
+
+function capScoreForMatchStrategy(
+  score: number,
+  matchStrategy: NameMatchStrategy
+): number {
+  switch (matchStrategy) {
+    case "derived_family_name_first":
+      return clampScore(Math.min(score, 0.96));
+    case "derived_token_omission":
+      return clampScore(Math.min(score, 0.89));
+    case "derived_family_name_first_token_omission":
+      return clampScore(Math.min(score, 0.88));
+    case "official_name":
+    default:
+      return clampScore(score);
+  }
 }
 
 function normalizeEntityType(

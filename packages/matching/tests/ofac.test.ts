@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { getSourceProfile } from "@aml-dd/connectors";
 import type { CaseSubject } from "@aml-dd/contracts";
+import { createTestPrisma } from "../../db/src";
 
 import {
   assessSanctionsCandidate,
   buildIdentityVariants,
   loadOpenSanctionsSnapshot,
+  retrieveSanctionsCandidates,
   type RetrievedSanctionsCandidate
 } from "../src";
 
@@ -194,6 +196,105 @@ describe("OFAC candidate assessment", () => {
   });
 });
 
+describe("OFAC candidate retrieval", () => {
+  it("surfaces a person candidate when the query omits one official name token", async () => {
+    const testDb = await createTestPrisma();
+
+    try {
+      const source = getSourceProfile("ofac-sdn");
+      if (!source) {
+        throw new Error("Expected OFAC SDN source profile.");
+      }
+
+      const subject: CaseSubject = {
+        id: "subject-6",
+        caseId: "case-1",
+        role: "primary_subject",
+        entityType: "person",
+        displayName: "Alisher Burkhanovich",
+        legalName: "Alisher Burkhanovich",
+        aliases: []
+      };
+
+      const snapshot = await loadOpenSanctionsSnapshot(source);
+      const variants = buildIdentityVariants(subject);
+      const candidates = await retrieveSanctionsCandidates(
+        testDb.prisma,
+        snapshot,
+        subject,
+        variants
+      );
+
+      const candidate = candidates.find(
+        (entry) => entry.entity.sourceEntityId === "Q503147"
+      );
+
+      expect(candidate).toMatchObject({
+        matchedAlias: "Alisher Burkhanovich Usmanov"
+      });
+      expect(candidate?.score).toBeGreaterThanOrEqual(0.84);
+      expect(
+        candidate
+          ? assessSanctionsCandidate({
+              subject,
+              candidate
+            }).matchState
+          : null
+      ).toBe("inconclusive");
+    } finally {
+      await testDb.cleanup();
+    }
+  });
+
+  it("surfaces a person candidate when the query uses family-name-first order", async () => {
+    const testDb = await createTestPrisma();
+
+    try {
+      const source = getSourceProfile("ofac-sdn");
+      if (!source) {
+        throw new Error("Expected OFAC SDN source profile.");
+      }
+
+      const subject: CaseSubject = {
+        id: "subject-7",
+        caseId: "case-1",
+        role: "primary_subject",
+        entityType: "person",
+        displayName: "Usmanov Alisher Burkhanovich",
+        legalName: "Usmanov Alisher Burkhanovich",
+        aliases: [],
+        jurisdiction: "RU"
+      };
+
+      const snapshot = await loadOpenSanctionsSnapshot(source);
+      const variants = buildIdentityVariants(subject);
+      const candidates = await retrieveSanctionsCandidates(
+        testDb.prisma,
+        snapshot,
+        subject,
+        variants
+      );
+
+      const candidate = candidates.find(
+        (entry) => entry.entity.sourceEntityId === "Q503147"
+      );
+
+      expect(candidate).toBeTruthy();
+      expect(candidate?.score).toBeGreaterThanOrEqual(0.86);
+      expect(
+        candidate
+          ? assessSanctionsCandidate({
+              subject,
+              candidate
+            }).matchState
+          : null
+      ).toBe("possible_hit");
+    } finally {
+      await testDb.cleanup();
+    }
+  });
+});
+
 function buildCandidate(input: {
   sourceEntityId: string;
   sourceListId: string;
@@ -234,6 +335,7 @@ function buildCandidate(input: {
       sourceUrls: []
     },
     matchedAlias: input.primaryName,
+    matchStrategy: "official_name",
     score: input.score,
     variant: variants[0] ?? {
       label: input.primaryName,
