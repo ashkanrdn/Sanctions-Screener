@@ -67,6 +67,55 @@ describe("agentic workflow phases", () => {
     );
   });
 
+  it("surfaces high-conviction OFAC person mismatches during screening", async () => {
+    const setup = await createCaseWithSubject(prisma, {
+      displayName: "Alisher Burkhanovich",
+      entityType: "person",
+      jurisdiction: "RU"
+    });
+
+    await executeCasePhase(prisma, {
+      id: setup.caseId,
+      currentPhase: "identity_variant_preparation",
+      primarySubjectId: setup.subjectId,
+      policyVersion: "policy.v2"
+    });
+
+    await executeCasePhase(prisma, {
+      id: setup.caseId,
+      currentPhase: "core_sanctions_screening",
+      primarySubjectId: setup.subjectId,
+      policyVersion: "policy.v2"
+    });
+
+    const [coverageRows, candidates] = await Promise.all([
+      prisma.sourceCoverage.findMany({
+        where: { caseId: setup.caseId },
+        orderBy: { sourceDefinitionId: "asc" }
+      }),
+      prisma.matchCandidate.findMany({
+        where: { caseId: setup.caseId },
+        orderBy: { sourceListId: "asc" }
+      })
+    ]);
+
+    expect(
+      coverageRows.some(
+        (coverage) =>
+          coverage.sourceDefinitionId === "ofac-sdn" &&
+          coverage.coverageState === "found_result"
+      )
+    ).toBe(true);
+    expect(
+      candidates.some(
+        (candidate) =>
+          candidate.sourceListId === "ofac-sdn" &&
+          candidate.sourceEntityId === "Q503147" &&
+          candidate.matchState === "possible_hit"
+      )
+    ).toBe(true);
+  });
+
   it("upgrades the subject on an exact official registry match", async () => {
     process.env.TAVILY_API_KEY = "test-key";
     vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
