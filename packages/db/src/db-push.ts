@@ -1,6 +1,11 @@
-import "dotenv/config";
+import { config } from "dotenv";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { applyPrismaSchema } from "./prisma-apply";
+
+const here = dirname(fileURLToPath(import.meta.url));
+config({ path: resolve(here, "../../../.env") });
 
 const databaseUrl =
   process.env.DATABASE_URL ??

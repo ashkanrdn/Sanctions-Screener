@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-import type { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import type { Prisma as PrismaTypes, PrismaClient } from "@prisma/client";
 
 import type { InvestigationReport } from "@aml-dd/contracts";
 
@@ -8,29 +9,61 @@ import { normalizeDate, toPrismaJson } from "./shared";
 
 type PrismaDb = PrismaClient | Prisma.TransactionClient;
 
+const INVESTIGATION_REPORT_VERSION_RETRIES = 12;
+
+function isRetryableUniqueCreate(e: unknown): boolean {
+  return e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+}
+
+/** Next monotonic version for this case (1-based). Uses max(version), not count — count can diverge after gaps or deletes. */
+export async function getNextInvestigationReportVersion(
+  db: PrismaDb,
+  caseId: string
+): Promise<number> {
+  const agg = await (db as PrismaClient).investigationReport.aggregate({
+    where: { caseId },
+    _max: { version: true }
+  });
+  return (agg._max.version ?? 0) + 1;
+}
+
 export async function createInvestigationReport(
   db: PrismaDb,
   report: InvestigationReport
 ): Promise<InvestigationReport> {
-  const row = await (db as PrismaClient).investigationReport.create({
-    data: {
-      id: report.id ?? randomUUID(),
-      caseId: report.caseId,
-      version: report.version,
-      status: report.status,
-      narrative: report.narrative,
-      executiveSummary: report.executiveSummary,
-      keyFindings: toPrismaJson(report.keyFindings),
-      sources: toPrismaJson(report.sources),
-      coordinatorTrace: toPrismaJson(report.coordinatorTrace),
-      specialistOutputs: toPrismaJson(report.specialistOutputs),
-      triggeredSignals: toPrismaJson(report.triggeredSignals),
-      generatedAt: new Date(report.generatedAt),
-      generatedBy: report.generatedBy
-    }
-  });
+  let attempt: InvestigationReport = { ...report, id: report.id ?? randomUUID() };
 
-  return mapInvestigationReport(row);
+  for (let i = 0; i < INVESTIGATION_REPORT_VERSION_RETRIES; i++) {
+    try {
+      const row = await (db as PrismaClient).investigationReport.create({
+        data: {
+          id: attempt.id,
+          caseId: attempt.caseId,
+          version: attempt.version,
+          status: attempt.status,
+          narrative: attempt.narrative,
+          executiveSummary: attempt.executiveSummary,
+          keyFindings: toPrismaJson(attempt.keyFindings),
+          sources: toPrismaJson(attempt.sources),
+          coordinatorTrace: toPrismaJson(attempt.coordinatorTrace),
+          specialistOutputs: toPrismaJson(attempt.specialistOutputs),
+          triggeredSignals: toPrismaJson(attempt.triggeredSignals),
+          generatedAt: new Date(attempt.generatedAt),
+          generatedBy: attempt.generatedBy
+        }
+      });
+
+      return mapInvestigationReport(row);
+    } catch (e) {
+      if (!isRetryableUniqueCreate(e) || i === INVESTIGATION_REPORT_VERSION_RETRIES - 1) {
+        throw e;
+      }
+      const next = await getNextInvestigationReportVersion(db, attempt.caseId);
+      attempt = { ...attempt, version: next, id: randomUUID() };
+    }
+  }
+
+  throw new Error("createInvestigationReport: exhausted version retries");
 }
 
 export async function getLatestInvestigationReport(
@@ -58,7 +91,7 @@ export async function listInvestigationReports(
 }
 
 function mapInvestigationReport(
-  row: Prisma.InvestigationReportGetPayload<object>
+  row: PrismaTypes.InvestigationReportGetPayload<object>
 ): InvestigationReport {
   return {
     id: row.id,

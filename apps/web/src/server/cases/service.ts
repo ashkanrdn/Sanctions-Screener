@@ -51,7 +51,13 @@ const findingDispositionInputSchema = z.object({
 
 const analystReviewInputSchema = z.object({
   rating: z.enum(["low", "high", "critical", "incomplete"]),
-  reasonCode: z.string().trim().min(2),
+  reasonCode: z.preprocess(
+    (val) =>
+      typeof val === "string" && val.trim() === ""
+        ? "manual-review-complete"
+        : val,
+    z.string().trim().min(2)
+  ),
   rationale: z.string().trim().min(5)
 });
 
