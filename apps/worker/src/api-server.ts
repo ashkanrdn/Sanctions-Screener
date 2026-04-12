@@ -14,9 +14,17 @@ import {
   cancelCase,
   submitAnalystReviewDecision
 } from "../../web/src/server/cases/service";
-import { createReport, getLatestReport, prisma } from "@aml-dd/db";
+import {
+  createReport,
+  getCaseById,
+  getCaseSubjectById,
+  getLatestInvestigationReport,
+  getLatestReport,
+  prisma
+} from "@aml-dd/db";
 
 import { generateCaseReport } from "./jobs/report-generator";
+import { executeDeepInvestigation } from "./jobs/investigation-executor";
 
 import type { PrismaDb } from "../../web/src/server/cases/serializers";
 
@@ -235,6 +243,55 @@ export function startApiServer(options: {
         if (!report) {
           return writeJson(response, 404, { error: "No report found" });
         }
+        return writeJson(response, 200, report);
+      }
+
+      const investigationReportsPostMatch = url.pathname.match(
+        /^\/cases\/([^/]+)\/investigation-reports$/
+      );
+      if (method === "POST" && investigationReportsPostMatch) {
+        const caseId = investigationReportsPostMatch[1];
+        if (!caseId) {
+          return writeJson(response, 400, { error: "Missing case id" });
+        }
+
+        const caseRecord = await getCaseById(db as never, caseId);
+        if (!caseRecord) {
+          return writeJson(response, 404, { error: "Case not found" });
+        }
+
+        const subject = await getCaseSubjectById(db as never, caseRecord.primarySubjectId);
+        if (!subject) {
+          return writeJson(response, 404, { error: "Primary subject not found" });
+        }
+
+        await executeDeepInvestigation(db as never, caseId, subject);
+        const report = await getLatestInvestigationReport(db as never, caseId);
+
+        if (!report) {
+          return writeJson(response, 202, {
+            caseId,
+            status: "no_report_generated"
+          });
+        }
+
+        return writeJson(response, 201, report);
+      }
+
+      const investigationReportsLatestMatch = url.pathname.match(
+        /^\/cases\/([^/]+)\/investigation-reports\/latest$/
+      );
+      if (method === "GET" && investigationReportsLatestMatch) {
+        const caseId = investigationReportsLatestMatch[1];
+        if (!caseId) {
+          return writeJson(response, 400, { error: "Missing case id" });
+        }
+
+        const report = await getLatestInvestigationReport(db as never, caseId);
+        if (!report) {
+          return writeJson(response, 404, { error: "No investigation report found" });
+        }
+
         return writeJson(response, 200, report);
       }
 

@@ -1,6 +1,7 @@
 export * from "./case";
 export * from "./event";
 export * from "./finding";
+export * from "./investigation-report";
 export * from "./lead";
 export * from "./match-candidate";
 export * from "./ownership-edge";

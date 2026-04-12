@@ -6,6 +6,7 @@ export const workflowPhaseKeys = [
   "registry_ownership_pass",
   "osint_enrichment",
   "risk_rule_evaluation",
+  "deep_investigation",
   "analyst_review"
 ] as const;
 
@@ -43,6 +44,11 @@ export const WORKFLOW_PHASES: WorkflowPhaseDefinition[] = [
     key: "risk_rule_evaluation",
     label: "Risk Evaluation",
     description: "Apply deterministic rules and compute blockers and suggested risk."
+  },
+  {
+    key: "deep_investigation",
+    label: "Deep Investigation",
+    description: "Agentic deep-dive: entity enrichment, ownership, key persons, adverse media, and narrative synthesis."
   },
   {
     key: "analyst_review",

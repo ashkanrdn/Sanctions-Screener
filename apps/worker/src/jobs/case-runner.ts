@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
 
-import { appendCaseEvent, prisma } from "@aml-dd/db";
+import { appendCaseEvent, prisma, seedDefaults } from "@aml-dd/db";
 import { computeNextWorkflowTransition } from "@aml-dd/workflow";
 
-export async function runCaseWorkflowTick() {
-  const cases = await prisma.case.findMany({
+import { executeCasePhase } from "./sanctions-executor";
+
+export async function runCaseWorkflowTick(db = prisma) {
+  await seedDefaults(db);
+
+  const cases = await db.case.findMany({
     where: {
       status: {
         in: ["queued", "investigating"]
@@ -17,37 +21,104 @@ export async function runCaseWorkflowTick() {
   });
 
   for (const caseRecord of cases) {
-    const transition = computeNextWorkflowTransition({
-      status: caseRecord.status,
-      currentPhase: caseRecord.currentPhase as never
-    });
+    try {
+      if (caseRecord.status === "queued") {
+        const transition = computeNextWorkflowTransition({
+          status: caseRecord.status,
+          currentPhase: caseRecord.currentPhase as never
+        });
 
-    if (!transition) {
-      continue;
-    }
+        if (!transition) {
+          continue;
+        }
 
-    const now = new Date();
+        const now = new Date();
 
-    await prisma.case.update({
-      where: { id: caseRecord.id },
-      data: {
-        status: transition.nextStatus,
-        currentPhase: transition.nextPhase,
-        updatedAt: now
+        await db.case.update({
+          where: { id: caseRecord.id },
+          data: {
+            status: transition.nextStatus,
+            currentPhase: transition.nextPhase,
+            updatedAt: now
+          }
+        });
+
+        await appendCaseEvent(db, {
+          id: randomUUID(),
+          caseId: caseRecord.id,
+          actorType: "worker",
+          eventType: transition.eventType,
+          summary: transition.summary,
+          payload: {
+            nextStatus: transition.nextStatus,
+            nextPhase: transition.nextPhase
+          },
+          createdAt: now.toISOString()
+        });
+        continue;
       }
-    });
 
-    await appendCaseEvent(prisma, {
-      id: randomUUID(),
-      caseId: caseRecord.id,
-      actorType: "worker",
-      eventType: transition.eventType,
-      summary: transition.summary,
-      payload: {
-        nextStatus: transition.nextStatus,
-        nextPhase: transition.nextPhase
-      },
-      createdAt: now.toISOString()
-    });
+      await executeCasePhase(db, {
+        id: caseRecord.id,
+        currentPhase: caseRecord.currentPhase,
+        primarySubjectId: caseRecord.primarySubjectId,
+        policyVersion: caseRecord.policyVersion
+      });
+
+      const transition = computeNextWorkflowTransition({
+        status: caseRecord.status,
+        currentPhase: caseRecord.currentPhase as never
+      });
+
+      if (!transition) {
+        continue;
+      }
+
+      const now = new Date();
+
+      await db.case.update({
+        where: { id: caseRecord.id },
+        data: {
+          status: transition.nextStatus,
+          currentPhase: transition.nextPhase,
+          updatedAt: now
+        }
+      });
+
+      await appendCaseEvent(db, {
+        id: randomUUID(),
+        caseId: caseRecord.id,
+        actorType: "worker",
+        eventType: transition.eventType,
+        summary: transition.summary,
+        payload: {
+          nextStatus: transition.nextStatus,
+          nextPhase: transition.nextPhase
+        },
+        createdAt: now.toISOString()
+      });
+    } catch (error) {
+      const now = new Date().toISOString();
+      await db.case.update({
+        where: { id: caseRecord.id },
+        data: {
+          status: "failed",
+          updatedAt: new Date(now)
+        }
+      });
+      await appendCaseEvent(db, {
+        id: randomUUID(),
+        caseId: caseRecord.id,
+        actorType: "worker",
+        eventType: "phase_failed",
+        summary:
+          error instanceof Error ? error.message : "Workflow phase execution failed.",
+        payload: {
+          currentPhase: caseRecord.currentPhase,
+          error: error instanceof Error ? error.message : "Unknown worker error"
+        },
+        createdAt: now
+      });
+    }
   }
 }

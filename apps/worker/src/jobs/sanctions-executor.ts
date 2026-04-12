@@ -2,9 +2,12 @@ import { randomUUID } from "node:crypto";
 
 import {
   evaluateExactOfficialSubjectUpgrade,
+  evaluateOsintDepth,
   findRegistry,
   generateOsintLeadDrafts,
   planSearches,
+  reasonAboutRisk,
+  reasonAboutSanctionsCandidates,
   resolveEntity,
   type LeadDraft,
   type SearchPlan
@@ -30,6 +33,7 @@ import {
   getCaseSubjectById,
   type prisma
 } from "@aml-dd/db";
+import { executeDeepInvestigation } from "./investigation-executor";
 import type { CaseSubject, MatchCandidate, SourceCoverage } from "@aml-dd/contracts";
 import {
   assessSanctionsCandidate,
@@ -99,6 +103,8 @@ export async function executeCasePhase(
         caseRecord.policyVersion,
         policyScope
       );
+    case "deep_investigation":
+      return executeDeepInvestigation(db, caseRecord.id, subject);
     default:
       return;
   }
@@ -307,6 +313,49 @@ async function executeCoreSanctionsScreening(
       updatedAt: new Date(now)
     }
   });
+
+  // Agent pass: re-evaluate ambiguous candidates with reasoning
+  const ambiguousCandidates = createdCandidates.filter(
+    (c) => c.matchState === "possible_hit" || c.matchState === "inconclusive"
+  );
+  if (ambiguousCandidates.length > 0) {
+    try {
+      const reasoning = await reasonAboutSanctionsCandidates({
+        subjectName: subject.displayName,
+        subjectLegalName: subject.legalName ?? undefined,
+        entityType: subject.entityType,
+        jurisdiction: subject.jurisdiction ?? undefined,
+        registrationNumber: subject.registrationNumber ?? undefined,
+        dateOfBirth: subject.dateOfBirth ?? undefined,
+        candidates: ambiguousCandidates.map((c) => ({
+          candidateId: c.id,
+          matchState: c.matchState as "possible_hit" | "inconclusive",
+          sourceListId: c.sourceListId,
+          sourceEntityId: c.sourceEntityId,
+          queryVariant: c.queryVariant,
+          scores: (c.scores as Record<string, number>) ?? {},
+          matchedFields: Array.isArray(c.matchedFields) ? (c.matchedFields as string[]) : [],
+          conflictingFields: Array.isArray(c.conflictingFields) ? (c.conflictingFields as string[]) : [],
+          missingFields: Array.isArray(c.missingFields) ? (c.missingFields as string[]) : [],
+          assessmentSummary: c.assessmentSummary
+        }))
+      });
+
+      for (const revised of reasoning.revisedCandidates) {
+        if (revised.revisedMatchState !== ambiguousCandidates.find((c) => c.id === revised.candidateId)?.matchState) {
+          await db.matchCandidate.update({
+            where: { id: revised.candidateId },
+            data: {
+              matchState: revised.revisedMatchState,
+              assessmentSummary: `[Agent revised] ${revised.rationale}`
+            }
+          });
+        }
+      }
+    } catch {
+      // Non-fatal — proceed with original trigram-based assessments
+    }
+  }
 
   await appendCaseEvent(db, {
     id: randomUUID(),
@@ -606,10 +655,24 @@ async function executeOsintEnrichment(
     });
 
     let researchResult: TavilyResearchResponse | undefined;
-    const researchQuery = identityPreparation.searchPlan.negativeNewsQueries.find(
-      (query: string) => hasNegativeSignal(query)
-    );
-    if (researchQuery && containsNegativeSignal(searchResults)) {
+
+    // Agent decides depth: replace heuristic containsNegativeSignal check
+    const depthDecision = await evaluateOsintDepth({
+      subjectName: subject.displayName,
+      entityType: subject.entityType,
+      jurisdiction: subject.jurisdiction ?? undefined,
+      initialSearchResults: searchResults.map((r) => ({
+        title: r.title,
+        url: r.url,
+        content: r.content,
+        score: r.score
+      }))
+    }).catch(() => ({ runDeepResearch: containsNegativeSignal(searchResults), additionalQueries: [], depthRationale: "fallback" }));
+
+    if (depthDecision.runDeepResearch) {
+      const researchQuery =
+        identityPreparation.searchPlan.negativeNewsQueries[0] ??
+        `${subject.displayName} sanctions fraud investigation`;
       try {
         researchResult = await tavilyClient.research({
           query: researchQuery,
@@ -627,9 +690,7 @@ async function executeOsintEnrichment(
             error instanceof Error
               ? error.message
               : "Tavily research failed during OSINT enrichment.",
-          payload: {
-            query: researchQuery
-          },
+          payload: { query: researchQuery },
           createdAt: now
         });
       }
@@ -714,16 +775,86 @@ async function executeRiskRuleEvaluation(
   const findingIds = findings.map((finding) => finding.id);
   const coverageIds = coverageRows.map((coverage) => coverage.id);
 
+  // Deterministic policy evaluation
   const riskDecision = evaluateAvailableDataRisk({
     policyConfig: policyScope,
     candidates,
     coverageRows
   });
 
+  // Fetch additional context for agent reasoning
+  const [leads, ownershipEdges, subject] = await Promise.all([
+    db.lead.findMany({ where: { caseId }, select: { leadType: true, status: true, title: true, relevanceScore: true } }),
+    db.ownershipEdge.findMany({ where: { caseId }, select: { id: true } }),
+    db.caseSubject.findFirst({ where: { caseId }, select: { displayName: true, entityType: true, jurisdiction: true } })
+  ]);
+
+  // Agent reasoning pass — produces a richer rationale alongside deterministic rating
+  let agentRating = riskDecision.rating;
+  let agentRationale = riskDecision.rationale;
+  try {
+    const agentDecision = await reasonAboutRisk({
+      subjectName: subject?.displayName ?? "Unknown",
+      entityType: subject?.entityType ?? "organization",
+      jurisdiction: subject?.jurisdiction ?? undefined,
+      candidates: candidates.map((c) => ({
+        sourceListId: c.sourceListId,
+        matchState: c.matchState,
+        reasoningLevel: c.reasoningLevel,
+        assessmentSummary: c.assessmentSummary
+      })),
+      findings: findings.map((f) => ({
+        category: f.category,
+        status: f.status,
+        title: f.title,
+        evidenceTier: f.evidenceTier
+      })),
+      leads: leads.map((l) => ({
+        leadType: l.leadType,
+        status: l.status,
+        title: l.title,
+        relevanceScore: l.relevanceScore
+      })),
+      sourceCoverage: coverageRows.map((s) => ({
+        sourceDefinitionId: s.sourceDefinitionId,
+        coverageState: s.coverageState,
+        requiredByPolicy: s.requiredByPolicy
+      })),
+      ownershipEdgeCount: ownershipEdges.length
+    });
+    agentRating = agentDecision.rating;
+    agentRationale = agentDecision.rationale;
+
+    await createRiskDecision(db, {
+      id: randomUUID(),
+      caseId,
+      policyVersion,
+      rating: agentDecision.rating,
+      decisionType: "suggested_rating",
+      ruleId: "agent_risk_reasoning",
+      ruleInputs: { candidateCount: candidates.length, leadCount: leads.length, ownershipEdgeCount: ownershipEdges.length },
+      output: {
+        rating: agentDecision.rating,
+        blockingFactors: agentDecision.blockingFactors,
+        mitigatingFactors: agentDecision.mitigatingFactors,
+        recommendedAction: agentDecision.recommendedAction
+      },
+      rationale: agentDecision.rationale,
+      relatedFindingIds: findingIds,
+      relatedMatchCandidateIds: candidateIds,
+      relatedOwnershipEdgeIds: [],
+      relatedSourceCoverageIds: coverageIds,
+      createdAt: now,
+      createdBy: "rules"
+    });
+  } catch {
+    // Non-fatal — fall back to deterministic rating
+  }
+
   await db.case.update({
     where: { id: caseId },
     data: {
-      finalRiskRating: riskDecision.rating,
+      finalRiskRating: agentRating,
       updatedAt: new Date(now)
     }
   });
@@ -744,9 +875,7 @@ async function executeRiskRuleEvaluation(
         coverageState: coverage.coverageState
       }))
     },
-    output: {
-      rating: riskDecision.rating
-    },
+    output: { rating: riskDecision.rating },
     rationale: riskDecision.rationale,
     relatedFindingIds: findingIds,
     relatedMatchCandidateIds: candidateIds,
@@ -759,12 +888,13 @@ async function executeRiskRuleEvaluation(
   await appendCaseEvent(db, {
     id: randomUUID(),
     caseId,
-    actorType: "rules",
+    actorType: "agent",
     eventType: "risk_evaluated",
-    summary: `${policyScope.scopeLabel} suggested a ${riskDecision.rating} risk outcome.`,
+    summary: `Risk evaluation complete: ${agentRating} (policy: ${riskDecision.rating}). ${agentRationale.slice(0, 120)}`,
     payload: {
-      rating: riskDecision.rating,
-      rationale: riskDecision.rationale,
+      policyRating: riskDecision.rating,
+      agentRating,
+      rationale: agentRationale,
       scopeLabel: policyScope.scopeLabel,
       candidateCount: candidates.length,
       coverageCount: coverageRows.length

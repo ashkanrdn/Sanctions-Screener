@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 
-import type { PrismaClient } from "@prisma/client";
-
 import type { Report } from "@aml-dd/contracts";
+import type { prisma } from "@aml-dd/db";
 
-export async function generateCaseReport(db: PrismaClient, caseId: string): Promise<Report> {
+type WorkerDb = typeof prisma;
+
+export async function generateCaseReport(db: WorkerDb, caseId: string): Promise<Report> {
   const [caseRecord, subjects, findings, candidates, sourceCoverage, riskDecisions, events] =
     await Promise.all([
       db.case.findUniqueOrThrow({ where: { id: caseId } }),
@@ -25,7 +26,7 @@ export async function generateCaseReport(db: PrismaClient, caseId: string): Prom
     caseId,
     policyVersion: caseRecord.policyVersion,
     status: caseRecord.status,
-    riskRating: caseRecord.riskRating ?? "incomplete",
+    riskRating: caseRecord.finalRiskRating ?? "incomplete",
     subject: primarySubject
       ? {
           id: primarySubject.id,

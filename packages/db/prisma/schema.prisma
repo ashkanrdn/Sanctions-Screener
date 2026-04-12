@@ -276,8 +276,9 @@ model Case {
   ownershipEdges    OwnershipEdge[]
   sourceCoverage    SourceCoverage[]
   riskDecisions     RiskDecision[]
-  caseEvents        CaseEvent[]
-  reports           Report[]
+  caseEvents             CaseEvent[]
+  reports                Report[]
+  investigationReports   InvestigationReport[]
 
   @@map("cases")
 }
@@ -529,4 +530,24 @@ model Report {
   generatedBy      String       @map("generated_by")
 
   @@map("reports")
+}
+
+model InvestigationReport {
+  id                String   @id
+  caseId            String   @map("case_id")
+  case              Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  version           Int
+  status            String
+  narrative         String
+  executiveSummary  String   @map("executive_summary")
+  keyFindings       Json     @map("key_findings")
+  sources           Json
+  coordinatorTrace  Json     @map("coordinator_trace")
+  specialistOutputs Json     @map("specialist_outputs")
+  triggeredSignals  Json     @map("triggered_signals")
+  generatedAt       DateTime @map("generated_at")
+  generatedBy       String   @default("agent") @map("generated_by")
+
+  @@unique([caseId, version])
+  @@map("investigation_reports")
 }
