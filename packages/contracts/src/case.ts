@@ -22,6 +22,7 @@ export const caseSchema = z.object({
   mode: caseModeSchema,
   policyVersion: z.string().min(1),
   primarySubjectId: idSchema,
+  isArchived: z.boolean().default(false),
   sourceSnapshotSetId: z.string().min(1).optional(),
   currentPhase: z.string().min(1).optional(),
   finalRiskRating: riskRatingSchema.optional(),

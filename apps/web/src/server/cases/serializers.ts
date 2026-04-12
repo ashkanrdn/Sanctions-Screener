@@ -32,6 +32,7 @@ export function serializeCase(caseRecord: Case): CaseContract {
     mode: caseRecord.mode,
     policyVersion: caseRecord.policyVersion,
     primarySubjectId: caseRecord.primarySubjectId,
+    isArchived: caseRecord.isArchived,
     sourceSnapshotSetId: caseRecord.sourceSnapshotSetId ?? undefined,
     currentPhase: caseRecord.currentPhase ?? undefined,
     finalRiskRating: caseRecord.finalRiskRating ?? undefined,

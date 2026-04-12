@@ -27,6 +27,7 @@ function mapCase(row: Case): CaseContract {
     mode: row.mode,
     policyVersion: row.policyVersion,
     primarySubjectId: row.primarySubjectId,
+    isArchived: row.isArchived,
     sourceSnapshotSetId: row.sourceSnapshotSetId ?? undefined,
     currentPhase: row.currentPhase ?? undefined,
     finalRiskRating: row.finalRiskRating ?? undefined,
@@ -59,7 +60,7 @@ function toPrismaCaseStatus(status: CaseContract["status"]): CaseStatus {
 
 export async function createCase(
   db: PrismaDb,
-  input: CaseContract
+  input: Omit<CaseContract, "isArchived"> & { isArchived?: boolean }
 ): Promise<CaseContract> {
   const created = await db.case.create({
     data: {
@@ -69,6 +70,7 @@ export async function createCase(
       mode: input.mode as CaseMode,
       policyVersion: input.policyVersion,
       primarySubjectId: input.primarySubjectId,
+      isArchived: input.isArchived ?? false,
       sourceSnapshotSetId: input.sourceSnapshotSetId ?? null,
       currentPhase: input.currentPhase ?? null,
       finalRiskRating: input.finalRiskRating as RiskRating | undefined,

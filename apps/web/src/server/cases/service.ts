@@ -180,6 +180,9 @@ export async function listCases(db?: PrismaDb): Promise<CaseListItem[]> {
   return withDb(db, async (dbClient) => {
     await seedDefaults(dbClient);
     const cases = await dbClient.case.findMany({
+      where: {
+        isArchived: false
+      },
       orderBy: {
         updatedAt: "desc"
       }
@@ -327,6 +330,40 @@ export async function cancelCase(caseId: string, db?: PrismaDb) {
       summary: "Case cancelled by analyst",
       payload: {
         previousStatus: current.status
+      },
+      createdAt: new Date().toISOString()
+    });
+
+    return serializeCase(updated);
+  });
+}
+
+export async function archiveCase(caseId: string, db?: PrismaDb) {
+  return withDb(db, async (dbClient) => {
+    await seedDefaults(dbClient);
+    const current = await dbClient.case.findUnique({ where: { id: caseId } });
+    if (!current) {
+      throw new Error("Case not found");
+    }
+
+    const updated = await dbClient.case.update({
+      where: { id: caseId },
+      data: {
+        isArchived: true,
+        updatedAt: new Date()
+      }
+    });
+
+    await appendCaseEvent(dbClient, {
+      id: randomUUID(),
+      caseId,
+      actorType: "analyst",
+      eventType: "case_archived",
+      summary: "Case archived by analyst",
+      payload: {
+        previousArchivedState: current.isArchived,
+        nextArchivedState: true,
+        statusAtArchive: current.status
       },
       createdAt: new Date().toISOString()
     });

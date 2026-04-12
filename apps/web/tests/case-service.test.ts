@@ -8,10 +8,13 @@ import {
 } from "@aml-dd/db";
 
 import {
+  archiveCase,
   applyLeadAction,
   applyFindingDisposition,
   createCaseFromInput,
   getCaseReviewData,
+  listCaseEvents,
+  listCases,
   startCase,
   submitAnalystReviewDecision
 } from "../src/server/cases/service";
@@ -62,6 +65,38 @@ describe("case service", () => {
 
       const queued = await startCase(created.caseRecord.id, testDb.prisma);
       expect(queued.status).toBe("queued");
+    } finally {
+      await testDb.cleanup();
+    }
+  });
+
+  it("archives a case and excludes it from the default case list", async () => {
+    const testDb = await createTestPrisma();
+
+    try {
+      const created = await createCaseFromInput(
+        {
+          name: "Archive Me Ltd",
+          entityType: "organization",
+          jurisdiction: "GB",
+          mode: "quick_screen"
+        },
+        testDb.prisma
+      );
+
+      expect((await listCases(testDb.prisma)).map((item) => item.id)).toContain(
+        created.caseRecord.id
+      );
+
+      const archived = await archiveCase(created.caseRecord.id, testDb.prisma);
+      expect(archived.isArchived).toBe(true);
+
+      expect((await listCases(testDb.prisma)).map((item) => item.id)).not.toContain(
+        created.caseRecord.id
+      );
+
+      const events = await listCaseEvents(created.caseRecord.id, testDb.prisma);
+      expect(events.some((event) => event.eventType === "case_archived")).toBe(true);
     } finally {
       await testDb.cleanup();
     }

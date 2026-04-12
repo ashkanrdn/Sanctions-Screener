@@ -260,6 +260,7 @@ model Case {
   mode                   CaseMode
   policyVersion          String      @map("policy_version")
   primarySubjectId       String      @map("primary_subject_id")
+  isArchived             Boolean     @default(false) @map("is_archived")
   sourceSnapshotSetId    String?     @map("source_snapshot_set_id")
   currentPhase           String?     @map("current_phase")
   finalRiskRating        RiskRating? @map("final_risk_rating")
