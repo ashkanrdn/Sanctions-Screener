@@ -69,4 +69,92 @@ describe("TavilyClient", () => {
 
     expect(client).toBeInstanceOf(TavilyClient);
   });
+
+  it("creates and polls a research task using Tavily's async research API", async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          request_id: "rq-123",
+          status: "pending"
+        })
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          request_id: "rq-123",
+          status: "completed",
+          content: "Research summary",
+          sources: [
+            {
+              title: "Result 1",
+              url: "https://example.com/result-1",
+              content: "Source content",
+              score: 0.91
+            }
+          ]
+        })
+      });
+
+    const client = new TavilyClient({
+      apiKey: "tvly-test",
+      project: "risk-dd",
+      fetchFn
+    });
+
+    const result = await client.research({
+      input: "Igor Sechin sanctions investigation",
+      model: "mini"
+    });
+
+    expect(fetchFn).toHaveBeenNthCalledWith(
+      1,
+      "https://api.tavily.com/research",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Authorization: "Bearer tvly-test",
+          "X-Project-ID": "risk-dd"
+        }),
+        body: JSON.stringify({
+          input: "Igor Sechin sanctions investigation",
+          model: "mini"
+        })
+      })
+    );
+    expect(fetchFn).toHaveBeenNthCalledWith(
+      2,
+      "https://api.tavily.com/research/rq-123",
+      expect.objectContaining({
+        method: "GET"
+      })
+    );
+    expect(result.answer).toBe("Research summary");
+    expect(result.results).toHaveLength(1);
+    expect(result.results?.[0]?.title).toBe("Result 1");
+  });
+
+  it("includes Tavily error payloads in thrown errors", async () => {
+    const fetchFn = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      statusText: "Unprocessable Entity",
+      text: async () => '{"detail":"input is required"}'
+    });
+
+    const client = new TavilyClient({
+      apiKey: "tvly-test",
+      fetchFn
+    });
+
+    await expect(
+      client.research({
+        input: "Roman Abramovich sanctions",
+        model: "mini"
+      })
+    ).rejects.toThrow(
+      'Tavily request failed with 422 Unprocessable Entity on /research: {"detail":"input is required"}'
+    );
+  });
 });

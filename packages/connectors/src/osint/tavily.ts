@@ -90,16 +90,37 @@ export type TavilyMapResponse = {
 };
 
 export type TavilyResearchRequest = {
-  query: string;
-  topic?: TavilySearchTopic;
-  max_results?: number;
-  include_answer?: boolean;
+  input: string;
+  model?: "mini" | "pro" | "auto";
+  stream?: boolean;
+  output_schema?: Record<string, unknown>;
 };
 
-export type TavilyResearchResponse = {
+export type TavilyResearchTaskResponse = {
+  request_id?: string;
+  created_at?: string;
+  status?: string;
+  input?: string;
+  model?: string;
+  response_time?: number | string;
+};
+
+export type TavilyResearchStatusResponse = TavilyResearchTaskResponse & {
+  content?: string;
+  sources?: Array<{
+    title: string;
+    url: string;
+    content?: string;
+    raw_content?: string | null;
+    favicon?: string | null;
+    score?: number;
+  }>;
+  error?: string;
+};
+
+export type TavilyResearchResponse = TavilyResearchStatusResponse & {
   answer?: string;
   results?: TavilySearchResult[];
-  request_id?: string;
 };
 
 export class TavilyClient {
@@ -120,7 +141,7 @@ export class TavilyClient {
   }
 
   async search(request: TavilySearchRequest): Promise<TavilySearchResponse> {
-    return this.request<TavilySearchResponse>("/search", request);
+    return this.request<TavilySearchResponse>("POST", "/search", request);
   }
 
   async extract(
@@ -133,48 +154,121 @@ export class TavilyClient {
           ? { urls: request }
           : request;
 
-    return this.request<TavilyExtractResponse>("/extract", normalized);
+    return this.request<TavilyExtractResponse>("POST", "/extract", normalized);
   }
 
   async crawl(request: TavilyCrawlRequest) {
-    return this.request<Record<string, unknown>>("/crawl", request);
+    return this.request<Record<string, unknown>>("POST", "/crawl", request);
   }
 
   async map(request: TavilyMapRequest | string): Promise<TavilyMapResponse> {
     const normalized = typeof request === "string" ? { url: request } : request;
-    return this.request<TavilyMapResponse>("/map", normalized);
+    return this.request<TavilyMapResponse>("POST", "/map", normalized);
   }
 
   async research(
     request: TavilyResearchRequest | string
   ): Promise<TavilyResearchResponse> {
     const normalized =
-      typeof request === "string" ? { query: request } : request;
+      typeof request === "string" ? { input: request } : request;
 
-    return this.request<TavilyResearchResponse>("/research", normalized);
+    console.info("[tavily] creating research task", {
+      input: normalized.input,
+      model: normalized.model ?? "auto",
+      stream: normalized.stream ?? false
+    });
+
+    const created = await this.request<TavilyResearchTaskResponse>(
+      "POST",
+      "/research",
+      normalized
+    );
+
+    console.info("[tavily] research task created", {
+      requestId: created.request_id,
+      status: created.status,
+      responseTime: created.response_time
+    });
+
+    if (!created.request_id) {
+      return normalizeResearchResponse(created);
+    }
+
+    return this.pollResearchResult(created.request_id);
   }
 
   private async request<TResponse>(
+    method: "GET" | "POST",
     path: string,
-    body: Record<string, unknown>
+    body?: Record<string, unknown>
   ): Promise<TResponse> {
     const response = await this.fetchFn(`${this.baseUrl}${path}`, {
-      method: "POST",
+      method,
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
         "Content-Type": "application/json",
-        ...(this.project ? { "X-Project": this.project } : {})
+        ...(this.project ? { "X-Project-ID": this.project } : {})
       },
-      body: JSON.stringify(body)
+      ...(body ? { body: JSON.stringify(body) } : {})
     });
 
     if (!response.ok) {
+      const responseBody = await readErrorBody(response);
+      console.error("[tavily] request failed", {
+        method,
+        path,
+        status: response.status,
+        statusText: response.statusText,
+        requestBody: body,
+        responseBody
+      });
       throw new Error(
-        `Tavily request failed with ${response.status} ${response.statusText}`
+        `Tavily request failed with ${response.status} ${response.statusText} on ${path}${responseBody ? `: ${responseBody}` : ""}`
       );
     }
 
     return (await response.json()) as TResponse;
+  }
+
+  private async pollResearchResult(
+    requestId: string,
+    options: {
+      attempts?: number;
+      delayMs?: number;
+    } = {}
+  ): Promise<TavilyResearchResponse> {
+    const attempts = options.attempts ?? 12;
+    const delayMs = options.delayMs ?? 1_000;
+
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      const response = await this.request<TavilyResearchStatusResponse>(
+        "GET",
+        `/research/${requestId}`
+      );
+
+      console.info("[tavily] research status", {
+        requestId,
+        attempt,
+        status: response.status,
+        sourceCount: response.sources?.length ?? 0
+      });
+
+      if (response.status === "completed") {
+        return normalizeResearchResponse(response);
+      }
+
+      if (response.status === "failed") {
+        throw new Error(
+          `Tavily research task ${requestId} failed${response.error ? `: ${response.error}` : "."}`
+        );
+      }
+
+      await sleep(delayMs);
+    }
+
+    throw new Error(
+      `Tavily research task ${requestId} did not complete after ${attempts} poll attempts.`
+    );
   }
 }
 
@@ -190,4 +284,37 @@ export function createTavilyClientFromEnv(fetchFn?: TavilyFetch) {
     project: process.env.TAVILY_PROJECT,
     fetchFn
   });
+}
+
+function normalizeResearchResponse(
+  response: TavilyResearchTaskResponse | TavilyResearchStatusResponse
+): TavilyResearchResponse {
+  const statusResponse = response as TavilyResearchStatusResponse;
+  const results = (statusResponse.sources ?? []).map((source) => ({
+    title: source.title,
+    url: source.url,
+    content: source.content ?? "",
+    raw_content: source.raw_content ?? null,
+    favicon: source.favicon ?? null,
+    score: source.score
+  }));
+
+  return {
+    ...statusResponse,
+    answer: statusResponse.content,
+    results
+  };
+}
+
+async function readErrorBody(response: Response) {
+  try {
+    const text = await response.text();
+    return text.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

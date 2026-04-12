@@ -760,14 +760,25 @@ async function executeOsintEnrichment(
       const researchQuery =
         identityPreparation.searchPlan.negativeNewsQueries[0] ??
         `${subject.displayName} sanctions fraud investigation`;
+      console.info("[tavily] deep research requested", {
+        caseId,
+        subject: subject.displayName,
+        query: researchQuery,
+        depthRationale: depthDecision.depthRationale,
+        additionalQueries: depthDecision.additionalQueries
+      });
       try {
         researchResult = await tavilyClient.research({
-          query: researchQuery,
-          topic: "general",
-          max_results: 5,
-          include_answer: false
+          input: researchQuery,
+          model: "mini"
         });
       } catch (error) {
+        console.error("[tavily] deep research failed", {
+          caseId,
+          subject: subject.displayName,
+          query: researchQuery,
+          error: error instanceof Error ? error.message : "Unknown Tavily error"
+        });
         await appendCaseEvent(db, {
           id: randomUUID(),
           caseId,
@@ -1142,7 +1153,9 @@ async function loadPolicyScope(
   const policy = await db.policy.findFirst({
     where: { version: policyVersion }
   });
-  const fallback = getPolicyConfig(policyVersion);
+  const fallback = getPolicyConfig(
+    policyVersion.startsWith("policy.v") ? policyVersion.split(".").slice(0, 2).join(".") : undefined
+  );
 
   if (!policy?.config || typeof policy.config !== "object" || Array.isArray(policy.config)) {
     return fallback;
@@ -1215,6 +1228,13 @@ async function runTavilySearchQueries(
   const deduped = uniqueStrings(queries).slice(0, 6);
   const results = new Map<string, TavilySearchResult>();
 
+  console.info("[tavily] running search batch", {
+    queryCount: deduped.length,
+    topic: options.topic,
+    maxResults: options.maxResults,
+    queries: deduped
+  });
+
   for (const query of deduped) {
     const response = await client.search({
       query,
@@ -1223,6 +1243,13 @@ async function runTavilySearchQueries(
       max_results: options.maxResults,
       include_answer: false,
       include_raw_content: false
+    });
+
+    console.info("[tavily] search completed", {
+      query,
+      requestId: response.request_id,
+      resultCount: response.results.length,
+      autoParameters: response.auto_parameters ?? null
     });
 
     for (const result of response.results) {
