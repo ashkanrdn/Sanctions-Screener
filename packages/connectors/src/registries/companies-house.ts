@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export type CompanyResult = {
   companyNumber: string;
@@ -46,9 +47,8 @@ export type PSCRecord = {
   };
 };
 
-const FIXTURE_DIR = join(
-  new URL("../../../../fixtures/companies-house", import.meta.url).pathname
-);
+const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
+const FIXTURE_DIR = resolve(MODULE_DIR, "../../../../fixtures/companies-house");
 
 const CH_API_BASE = "https://api.company-information.service.gov.uk";
 

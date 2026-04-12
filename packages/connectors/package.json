@@ -3,7 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sanctions": "./src/sanctions/index.ts",
+    "./osint": "./src/osint/tavily.ts",
+    "./registries/companies-house": "./src/registries/companies-house.ts",
+    "./registries/opencorporates": "./src/registries/opencorporates.ts"
+  },
   "scripts": {
     "tavily:smoke": "tsx src/osint/tavily-smoke.ts",
     "typecheck": "tsc --noEmit"
