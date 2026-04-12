@@ -16,3 +16,5 @@ packages/db/prisma/dev.db
 fixtures/opensanctions/**/targets.nested.json
 fixtures/opensanctions/**/targets.simple.csv
 fixtures/opensanctions/**/source.*
+.worktrees/
+.omx/context/*.jsonl
