@@ -21,19 +21,31 @@ export function CaseHeader(props: {
 }) {
   const canOpenFinalReport = isFinalReportReady(props.caseStatus);
   const router = useRouter();
-  const [pendingAction, setPendingAction] = useState<"start" | "cancel" | null>(
-    null
-  );
+  const [pendingAction, setPendingAction] = useState<
+    "start" | "cancel" | "archive" | null
+  >(null);
 
-  async function runAction(action: "start" | "cancel") {
+  async function runAction(action: "start" | "cancel" | "archive") {
     setPendingAction(action);
 
-    await fetch(`/api/cases/${props.caseId}/${action}`, {
+    const response = await fetch(`/api/cases/${props.caseId}/${action}`, {
       method: "POST"
     });
 
-    router.refresh();
+    if (!response.ok) {
+      setPendingAction(null);
+      return;
+    }
+
     props.onChanged?.();
+
+    if (action === "archive") {
+      router.push("/cases");
+      router.refresh();
+      return;
+    }
+
+    router.refresh();
     setPendingAction(null);
   }
 
@@ -108,6 +120,16 @@ export function CaseHeader(props: {
               disabled={pendingAction !== null}
             >
               {pendingAction === "cancel" ? "Cancelling..." : "Cancel"}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                void runAction("archive");
+              }}
+              disabled={pendingAction !== null}
+            >
+              {pendingAction === "archive" ? "Archiving..." : "Archive"}
             </Button>
           </div>
         </div>
