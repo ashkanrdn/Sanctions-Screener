@@ -16,6 +16,8 @@
     "@aml-dd/matching": "workspace:*",
     "@aml-dd/memory": "workspace:*",
     "@aml-dd/policy": "workspace:*",
-    "@aml-dd/workflow": "workspace:*"
+    "@aml-dd/workflow": "workspace:*",
+    "dotenv": "^17.2.3",
+    "zod": "^4.1.11"
   }
 }

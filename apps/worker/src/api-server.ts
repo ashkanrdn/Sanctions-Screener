@@ -1,6 +1,9 @@
+import "./load-env";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
+import { ZodError } from "zod";
 import { createTavilyClientFromEnv } from "@aml-dd/connectors";
+import { getAgentRuntimeConfig, shouldUseGoogle } from "@aml-dd/agents";
 import { createRedisAgentMemoryClientFromEnv } from "@aml-dd/memory";
 import {
   applyLeadAction,
@@ -52,7 +55,8 @@ export function startApiServer(options: {
       if (method === "GET" && url.pathname === "/integrations/status") {
         return writeJson(response, 200, {
           tavilyConfigured: Boolean(process.env.TAVILY_API_KEY),
-          redisMemoryConfigured: Boolean(process.env.REDIS_MEMORY_BASE_URL)
+          redisMemoryConfigured: Boolean(process.env.REDIS_MEMORY_BASE_URL),
+          geminiConfigured: shouldUseGoogle(getAgentRuntimeConfig(), process.env)
         });
       }
 
@@ -321,6 +325,13 @@ export function startApiServer(options: {
 
       return writeJson(response, 404, { error: "Not found" });
     } catch (error) {
+      if (error instanceof ZodError) {
+        const issue = error.issues[0];
+        const message = issue
+          ? `${issue.path.length ? `${issue.path.join(".")}: ` : ""}${issue.message}`
+          : "Validation failed";
+        return writeJson(response, 400, { error: message, issues: error.issues });
+      }
       return writeJson(response, 500, {
         error: error instanceof Error ? error.message : "Internal server error"
       });

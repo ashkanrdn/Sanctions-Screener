@@ -5,6 +5,24 @@ import { computeNextWorkflowTransition } from "@aml-dd/workflow";
 
 import { executeCasePhase } from "./sanctions-executor";
 
+export function createSerializedWorkflowTickRunner(runTick: () => Promise<void>) {
+  let inFlight: Promise<void> | null = null;
+
+  return () => {
+    if (inFlight) {
+      return inFlight;
+    }
+
+    inFlight = Promise.resolve()
+      .then(runTick)
+      .finally(() => {
+        inFlight = null;
+      });
+
+    return inFlight;
+  };
+}
+
 export async function runCaseWorkflowTick(db = prisma) {
   await seedDefaults(db);
 

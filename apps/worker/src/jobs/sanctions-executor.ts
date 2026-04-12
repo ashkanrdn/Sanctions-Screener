@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  buildAgentStepTrace,
   evaluateExactOfficialSubjectUpgrade,
   evaluateOsintDepth,
   findRegistry,
@@ -134,7 +135,16 @@ async function executeIdentityVariantPreparation(
       baseVariants: baseVariants.map((variant) => variant.label),
       mergedVariants: mergedVariantLabels,
       timeWindowYears: 10,
-      searchPlan
+      searchPlan,
+      ...buildAgentStepTrace({
+        step: "identity_search_planning",
+        lane: "fast",
+        summary: "Search planner generated structured query packs from the raw subject input.",
+        counts: {
+          baseVariantCount: baseVariants.length,
+          mergedVariantCount: mergedVariantLabels.length
+        }
+      })
     },
     createdAt: now
   });
@@ -341,19 +351,67 @@ async function executeCoreSanctionsScreening(
         }))
       });
 
+      const ambiguousIds = new Set(ambiguousCandidates.map((c) => c.id));
+
       for (const revised of reasoning.revisedCandidates) {
-        if (revised.revisedMatchState !== ambiguousCandidates.find((c) => c.id === revised.candidateId)?.matchState) {
-          await db.matchCandidate.update({
-            where: { id: revised.candidateId },
-            data: {
-              matchState: revised.revisedMatchState,
-              assessmentSummary: `[Agent revised] ${revised.rationale}`
-            }
-          });
+        if (!ambiguousIds.has(revised.candidateId)) {
+          continue;
         }
+        const prior = ambiguousCandidates.find((c) => c.id === revised.candidateId)?.matchState;
+        if (revised.revisedMatchState === prior) {
+          continue;
+        }
+        await db.matchCandidate.updateMany({
+          where: { id: revised.candidateId, caseId: caseRecord.id },
+          data: {
+            matchState: revised.revisedMatchState,
+            assessmentSummary: `[Agent revised] ${revised.rationale}`
+          }
+        });
       }
-    } catch {
-      // Non-fatal — proceed with original trigram-based assessments
+      await appendCaseEvent(db, {
+        id: randomUUID(),
+        caseId: caseRecord.id,
+        actorType: "agent",
+        eventType: "sanctions_reasoning_completed",
+        summary: `Sanctions reasoning re-evaluated ${reasoning.revisedCandidates.length} ambiguous candidate${reasoning.revisedCandidates.length === 1 ? "" : "s"}.`,
+        payload: {
+          ambiguousCandidateCount: ambiguousCandidates.length,
+          revisedCandidateCount: reasoning.revisedCandidates.length,
+          ...buildAgentStepTrace({
+            step: "sanctions_reasoning",
+            lane: "reasoning",
+            summary: "Reasoning model re-evaluated ambiguous sanctions candidates.",
+            counts: {
+              ambiguousCandidateCount: ambiguousCandidates.length,
+              revisedCandidateCount: reasoning.revisedCandidates.length
+            }
+          })
+        },
+        createdAt: now
+      });
+    } catch (error) {
+      await appendCaseEvent(db, {
+        id: randomUUID(),
+        caseId: caseRecord.id,
+        actorType: "agent",
+        eventType: "sanctions_reasoning_failed",
+        summary:
+          error instanceof Error
+            ? error.message
+            : "Sanctions reasoning failed unexpectedly.",
+        payload: {
+          ...buildAgentStepTrace({
+            step: "sanctions_reasoning",
+            lane: "reasoning",
+            summary: "Reasoning model attempt failed during sanctions re-evaluation.",
+            counts: {
+              ambiguousCandidateCount: ambiguousCandidates.length
+            }
+          })
+        },
+        createdAt: now
+      });
     }
   }
 
@@ -502,7 +560,17 @@ async function executeRegistryOwnershipPass(
         summary: `Registry discovery enriched the primary subject to ${upgradeDecision.legalName ?? subject.displayName}.`,
         payload: {
           sourceUrl: upgradeDecision.sourceUrl,
-          reason: upgradeDecision.reason
+          reason: upgradeDecision.reason,
+          ...buildAgentStepTrace({
+            step: "registry_entity_resolution",
+            lane: "fast",
+            summary: "Entity resolution and registry discovery enriched the primary subject.",
+            counts: {
+              winningCandidateCount:
+                entityResolution.winningCandidates.length +
+                registryDiscovery.winningCandidates.length
+            }
+          })
         },
         createdAt: now
       });
@@ -572,7 +640,18 @@ async function executeRegistryOwnershipPass(
       summary: `Registry discovery generated ${leads.length} reviewable lead${leads.length === 1 ? "" : "s"} for ${subject.displayName}.`,
       payload: {
         leadCount: leads.length,
-        reason: upgradeDecision.reason
+        reason: upgradeDecision.reason,
+        ...buildAgentStepTrace({
+          step: "registry_entity_resolution",
+          lane: "fast",
+          summary: "Entity resolution and registry discovery produced analyst leads.",
+          counts: {
+            leadCount: leads.length,
+            winningCandidateCount:
+              entityResolution.winningCandidates.length +
+              registryDiscovery.winningCandidates.length
+          }
+        })
       },
       createdAt: now
     });
@@ -587,7 +666,15 @@ async function executeRegistryOwnershipPass(
           ? error.message
           : "Registry discovery failed unexpectedly.",
       payload: {
-        error: error instanceof Error ? error.message : "Unknown registry error"
+        error: error instanceof Error ? error.message : "Unknown registry error",
+        ...buildAgentStepTrace({
+          step: "registry_entity_resolution",
+          lane: "fast",
+          summary: "Registry/entity-resolution agent flow failed.",
+          counts: {
+            leadCount: 0
+          }
+        })
       },
       createdAt: now
     });
@@ -727,7 +814,20 @@ async function executeOsintEnrichment(
       summary: `OSINT enrichment generated ${persisted.length} lead${persisted.length === 1 ? "" : "s"} for ${subject.displayName}.`,
       payload: {
         leadCount: persisted.length,
-        leadTypes: persisted.map((lead) => lead.leadType)
+        leadTypes: persisted.map((lead) => lead.leadType),
+        searchResults,
+        depthDecision,
+        ...buildAgentStepTrace({
+          step: "osint_depth_and_leads",
+          lane: "fast",
+          summary: "OSINT depth agent decided search depth and lead generation normalized the results.",
+          counts: {
+            initialSearchResultCount: searchResults.length,
+            leadCount: persisted.length,
+            deepResearch: depthDecision.runDeepResearch,
+            additionalQueryCount: depthDecision.additionalQueries.length
+          }
+        })
       },
       createdAt: now
     });
@@ -742,7 +842,15 @@ async function executeOsintEnrichment(
           ? error.message
           : "OSINT enrichment failed unexpectedly.",
       payload: {
-        error: error instanceof Error ? error.message : "Unknown OSINT error"
+        error: error instanceof Error ? error.message : "Unknown OSINT error",
+        ...buildAgentStepTrace({
+          step: "osint_depth_and_leads",
+          lane: "fast",
+          summary: "OSINT depth/lead generation failed.",
+          counts: {
+            deepResearch: false
+          }
+        })
       },
       createdAt: now
     });
@@ -792,6 +900,7 @@ async function executeRiskRuleEvaluation(
   // Agent reasoning pass — produces a richer rationale alongside deterministic rating
   let agentRating = riskDecision.rating;
   let agentRationale = riskDecision.rationale;
+  let usedRiskAgent = false;
   try {
     const agentDecision = await reasonAboutRisk({
       subjectName: subject?.displayName ?? "Unknown",
@@ -824,6 +933,7 @@ async function executeRiskRuleEvaluation(
     });
     agentRating = agentDecision.rating;
     agentRationale = agentDecision.rationale;
+    usedRiskAgent = true;
 
     await createRiskDecision(db, {
       id: randomUUID(),
@@ -897,7 +1007,21 @@ async function executeRiskRuleEvaluation(
       rationale: agentRationale,
       scopeLabel: policyScope.scopeLabel,
       candidateCount: candidates.length,
-      coverageCount: coverageRows.length
+      coverageCount: coverageRows.length,
+      ...buildAgentStepTrace({
+        step: "risk_reasoning",
+        lane: "reasoning",
+        summary: usedRiskAgent
+          ? "Reasoning model synthesized the final suggested risk outcome."
+          : "Risk evaluation fell back to the deterministic policy outcome.",
+        counts: {
+          candidateCount: candidates.length,
+          leadCount: leads.length,
+          coverageCount: coverageRows.length,
+          ownershipEdgeCount: ownershipEdges.length,
+          usedRiskAgent
+        }
+      })
     },
     createdAt: now
   });
