@@ -20,6 +20,80 @@ describe("worker api server", () => {
     }
   });
 
+  it("archives a case over HTTP and hides it from the case list", async () => {
+    const testDb = await createTestPrisma();
+    cleanupTasks.push(testDb.cleanup);
+
+    const server = startApiServer({
+      db: testDb.prisma,
+      host: "127.0.0.1",
+      port: 0
+    });
+
+    cleanupTasks.push(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          server.close((error) => {
+            if (error) {
+              reject(error);
+              return;
+            }
+
+            resolve();
+          });
+        })
+    );
+
+    await once(server, "listening");
+
+    const address = server.address();
+    if (!address || typeof address === "string") {
+      throw new Error("Expected a TCP server address.");
+    }
+
+    const baseUrl = `http://127.0.0.1:${(address as AddressInfo).port}`;
+
+    const createResponse = await fetch(`${baseUrl}/cases`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        name: "Archive API Ltd",
+        entityType: "organization",
+        jurisdiction: "GB",
+        mode: "quick_screen"
+      })
+    });
+
+    expect(createResponse.status).toBe(201);
+
+    const created = (await createResponse.json()) as {
+      caseRecord: { id: string };
+    };
+
+    const listBeforeArchive = await fetch(`${baseUrl}/cases`);
+    expect(listBeforeArchive.status).toBe(200);
+
+    const beforePayload = (await listBeforeArchive.json()) as {
+      cases: Array<{ id: string }>;
+    };
+    expect(beforePayload.cases.map((item) => item.id)).toContain(created.caseRecord.id);
+
+    const archiveResponse = await fetch(`${baseUrl}/cases/${created.caseRecord.id}/archive`, {
+      method: "POST"
+    });
+    expect(archiveResponse.status).toBe(200);
+
+    const listAfterArchive = await fetch(`${baseUrl}/cases`);
+    expect(listAfterArchive.status).toBe(200);
+
+    const afterPayload = (await listAfterArchive.json()) as {
+      cases: Array<{ id: string }>;
+    };
+    expect(afterPayload.cases.map((item) => item.id)).not.toContain(created.caseRecord.id);
+  });
+
   it("executes the case lifecycle over HTTP and exposes review state", async () => {
     const testDb = await createTestPrisma();
     cleanupTasks.push(testDb.cleanup);

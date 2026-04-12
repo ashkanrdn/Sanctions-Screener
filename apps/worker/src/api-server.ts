@@ -6,6 +6,7 @@ import { createTavilyClientFromEnv } from "@aml-dd/connectors";
 import { getAgentRuntimeConfig, shouldUseGoogle } from "@aml-dd/agents";
 import { createRedisAgentMemoryClientFromEnv } from "@aml-dd/memory";
 import {
+  archiveCase,
   applyLeadAction,
   applyFindingDisposition,
   createCaseFromInput,
@@ -99,6 +100,18 @@ export function startApiServer(options: {
 
         return writeJson(response, 200, {
           caseRecord: await cancelCase(caseId, db)
+        });
+      }
+
+      const archiveMatch = url.pathname.match(/^\/cases\/([^/]+)\/archive$/);
+      if (method === "POST" && archiveMatch) {
+        const caseId = archiveMatch[1];
+        if (!caseId) {
+          return writeJson(response, 400, { error: "Missing case id" });
+        }
+
+        return writeJson(response, 200, {
+          caseRecord: await archiveCase(caseId, db)
         });
       }
 
