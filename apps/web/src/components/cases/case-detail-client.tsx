@@ -2,12 +2,21 @@
 
 import { useEffect, useState } from "react";
 
-import type { CaseEvent } from "@aml-dd/contracts";
+import type {
+  CaseEvent,
+  Finding,
+  Lead,
+  MatchCandidate,
+  RiskDecision,
+  SourceCoverage
+} from "@aml-dd/contracts";
 import type { ScreeningProfileSummary } from "@aml-dd/workflow";
 
 import { AuditLogPanel } from "./audit-log-panel";
 import { CaseHeader } from "./case-header";
+import { DecisionPanel } from "./decision-panel";
 import { IntegrationsPanel } from "./integrations-panel";
+import { LeadList } from "./lead-list";
 import { Panel } from "./panel";
 import { ResultsOverview } from "./results-overview";
 import { ReviewWorkspace } from "./review-workspace";
@@ -29,15 +38,16 @@ type ReviewPayload = {
     statusLabel: string;
   };
   events: CaseEvent[];
-  groupedResults: Array<{
-    title: string;
-    description: string;
-    count: number;
-  }>;
+  matchCandidates: MatchCandidate[];
+  findings: Finding[];
+  leads: Lead[];
+  sourceCoverage: SourceCoverage[];
+  riskDecisions: RiskDecision[];
 };
 
 export function CaseDetailClient(props: { caseId: string }) {
   const [data, setData] = useState<ReviewPayload | null>(null);
+  const [refreshToken, setRefreshToken] = useState(0);
 
   useEffect(() => {
     const load = async () => {
@@ -49,7 +59,7 @@ export function CaseDetailClient(props: { caseId: string }) {
     };
 
     void load();
-  }, [props.caseId]);
+  }, [props.caseId, refreshToken]);
 
   if (!data) {
     return (
@@ -69,6 +79,9 @@ export function CaseDetailClient(props: { caseId: string }) {
         riskLabel={data.workflowHeader.riskLabel}
         stageLabel={data.workflowHeader.stageLabel}
         statusLabel={data.workflowHeader.statusLabel}
+        onChanged={() => {
+          setRefreshToken((value) => value + 1);
+        }}
       />
 
       <ReviewWorkspace
@@ -97,8 +110,37 @@ export function CaseDetailClient(props: { caseId: string }) {
             />
           </>
         }
-        center={<ResultsOverview groups={data.groupedResults} />}
-        right={<AuditLogPanel caseId={props.caseId} initialEvents={data.events} />}
+        center={
+          <ResultsOverview
+            matchCandidates={data.matchCandidates}
+            findings={data.findings}
+            leads={data.leads}
+            sourceCoverage={data.sourceCoverage}
+            riskDecisions={data.riskDecisions}
+          />
+        }
+        right={
+          <>
+            <DecisionPanel
+              caseId={props.caseId}
+              findings={data.findings}
+              riskDecisions={data.riskDecisions}
+              currentRiskLabel={data.workflowHeader.riskLabel}
+              onChanged={() => {
+                setRefreshToken((value) => value + 1);
+              }}
+            />
+            <LeadList
+              caseId={props.caseId}
+              leads={data.leads}
+              screeningProfile={data.screeningProfile}
+              onChanged={() => {
+                setRefreshToken((value) => value + 1);
+              }}
+            />
+            <AuditLogPanel caseId={props.caseId} initialEvents={data.events} />
+          </>
+        }
       />
     </main>
   );

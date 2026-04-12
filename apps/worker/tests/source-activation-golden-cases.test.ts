@@ -26,7 +26,7 @@ describe("source activation golden cases", () => {
       policyVersion: "policy.v2"
     });
 
-    for (let index = 0; index < 6; index += 1) {
+    for (let index = 0; index < 7; index += 1) {
       await runCaseWorkflowTick(testDb.prisma);
     }
 
@@ -84,7 +84,7 @@ describe("source activation golden cases", () => {
       policyVersion: "policy.v2"
     });
 
-    for (let index = 0; index < 6; index += 1) {
+    for (let index = 0; index < 7; index += 1) {
       await runCaseWorkflowTick(testDb.prisma);
     }
 
@@ -134,7 +134,7 @@ describe("policy.v3 golden cases — us-trade-csl activation", () => {
       policyVersion: "policy.v3"
     });
 
-    for (let index = 0; index < 6; index += 1) {
+    for (let index = 0; index < 7; index += 1) {
       await runCaseWorkflowTick(testDb.prisma);
     }
 
@@ -182,7 +182,7 @@ describe("policy.v3 golden cases — us-trade-csl activation", () => {
       policyVersion: "policy.v3"
     });
 
-    for (let index = 0; index < 6; index += 1) {
+    for (let index = 0; index < 7; index += 1) {
       await runCaseWorkflowTick(testDb.prisma);
     }
 

@@ -34,6 +34,16 @@ from .config import DATASETS, DatasetConfig
 CHUNK_SIZE = 256 * 1024  # 256 KB read buffer
 
 
+class DownloadBatchError(RuntimeError):
+    def __init__(self, errors: dict[str, str], results: dict[str, Path]):
+        self.errors = errors
+        self.results = results
+        super().__init__(
+            "One or more OpenSanctions datasets failed: "
+            + ", ".join(sorted(errors.keys()))
+        )
+
+
 def _fetch_json(url: str) -> dict[str, Any]:
     req = urllib.request.Request(url, headers={"User-Agent": "aml-dd-ingestion/0.1"})
     with urllib.request.urlopen(req, timeout=60) as resp:
@@ -129,12 +139,25 @@ def download_dataset(
             # Verify resource checksums to decide if anything is stale
             res_map = _resource_map(index)
             wanted = _wanted_names(cfg, res_map)
+            manifest_resources = manifest.get("resources", {})
             all_current = True
             for name in wanted:
                 res_meta = res_map.get(name)
-                cached_checksum = manifest.get("resources", {}).get(name, {}).get("checksum")
+                cached_checksum = manifest_resources.get(name, {}).get("checksum")
                 local_file = snapshot_dir / name
                 if not local_file.exists():
+                    all_current = False
+                    break
+                local_checksum = _sha1_file(local_file)
+                expected_checksum = res_meta.get("checksum") if res_meta else None
+                if expected_checksum and local_checksum != expected_checksum:
+                    all_current = False
+                    break
+                if (
+                    not expected_checksum
+                    and cached_checksum
+                    and local_checksum != cached_checksum
+                ):
                     all_current = False
                     break
                 if res_meta and cached_checksum and cached_checksum != res_meta.get("checksum"):
@@ -215,9 +238,15 @@ def download_all(
         datasets = DATASETS
 
     results: dict[str, Path] = {}
+    errors: dict[str, str] = {}
     for key, cfg in datasets.items():
         try:
             results[key] = download_dataset(key, cfg, fixtures_root, force=force)
         except Exception as exc:
             print(f"[{key}] ERROR: {exc}", file=sys.stderr)
+            errors[key] = str(exc)
+
+    if errors:
+        raise DownloadBatchError(errors, results)
+
     return results

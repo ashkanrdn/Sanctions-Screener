@@ -1,12 +1,30 @@
+import {
+  listAvailableDormantSources,
+  resolveActiveSources,
+  resolveScreeningScope
+} from "@aml-dd/policy";
+
 import type { WorkflowStatus } from "./phases";
 import { getWorkflowProgress, type WorkflowPhase } from "./phases";
 
 export type ScreeningProfileSummary = {
   policyVersion: string;
+  scopeLabel: string;
   supportedJurisdictions: string[];
+  activeSources: Array<{
+    id: string;
+    name: string;
+    jurisdiction: string;
+  }>;
+  dormantSources: Array<{
+    id: string;
+    name: string;
+    jurisdiction: string;
+  }>;
   categories: string[];
   matchingMode: string;
   riskBands: string[];
+  futureExpansionNote?: string;
 };
 
 export function buildWorkflowHeader(input: {
@@ -29,26 +47,31 @@ export function buildScreeningProfileSummary(input: {
   policyVersion: string;
   policyConfig: Record<string, unknown>;
 }): ScreeningProfileSummary {
-  const supportedJurisdictions = Array.isArray(input.policyConfig.supportedJurisdictions)
-    ? input.policyConfig.supportedJurisdictions.map((item) => String(item))
-    : ["GB", "US", "EU", "AE"];
+  const policyScope = resolveScreeningScope(input.policyConfig);
+  const activeSources = resolveActiveSources(policyScope).map((source) => ({
+    id: source.id,
+    name: source.name,
+    jurisdiction: source.jurisdiction
+  }));
 
   return {
     policyVersion: input.policyVersion,
-    supportedJurisdictions,
+    scopeLabel: policyScope.scopeLabel,
+    supportedJurisdictions: policyScope.supportedJurisdictions,
+    activeSources,
+    dormantSources: listAvailableDormantSources(policyScope)
+      .map((source) => ({
+        id: source.id,
+        name: source.name,
+        jurisdiction: source.jurisdiction
+      })),
     categories: [
       "Sanctions",
-      "Watchlists",
-      "Ownership / Control",
-      "Adverse Media",
+      "Identity Ambiguity",
       "Source Gaps"
     ],
-    matchingMode: "Deterministic match states with explainability",
-    riskBands: [
-      "Low: no blockers",
-      "Medium: material gaps",
-      "High: unresolved material risk",
-      "Critical: confirmed hard-stop condition"
-    ]
+    matchingMode: policyScope.matchingMode,
+    riskBands: policyScope.riskBands,
+    futureExpansionNote: policyScope.futureExpansionNote
   };
 }

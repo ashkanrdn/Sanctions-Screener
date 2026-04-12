@@ -42,7 +42,15 @@ export const leadSchema = z.object({
   sourceDomain: z.string().min(1),
   language: z.string().optional(),
   jurisdictionHint: z.string().optional(),
-  discoveredBy: z.enum(["google_api", "jina_search", "exa", "analyst"]),
+  discoveredBy: z.enum([
+    "google_api",
+    "jina_search",
+    "exa",
+    "analyst",
+    "tavily_search",
+    "tavily_research",
+    "agent"
+  ]),
   discoveredAt: isoDatetimeSchema,
   relevanceScore: z.number().optional(),
   status: leadStatusSchema,

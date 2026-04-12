@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createLead, createTestPrisma } from "@aml-dd/db";
 
 import { startApiServer } from "../src/api-server";
-import { runCaseWorkflowTick } from "../src/jobs/case-runner";
 import { executeCasePhase } from "../src/jobs/sanctions-executor";
 
 describe("OSINT lead discovery → verification → conversion", () => {

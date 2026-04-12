@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from .config import DATASETS
-from .downloader import download_all
+from .downloader import DownloadBatchError, download_all
 
 
 def _repo_root() -> Path:
@@ -67,7 +67,17 @@ def main() -> int:
     print(f"Fixtures root: {fixtures_root}")
     print(f"Datasets: {list(selected.keys())}")
 
-    results = download_all(fixtures_root, datasets=selected, force=args.force)
+    try:
+        results = download_all(fixtures_root, datasets=selected, force=args.force)
+    except DownloadBatchError as exc:
+        print("\nFixture sync failed.", file=sys.stderr)
+        for key, error in exc.errors.items():
+            print(f"  {key:20s} → {error}", file=sys.stderr)
+        if exc.results:
+            print("\nCompleted before failure:", file=sys.stderr)
+            for key, path in exc.results.items():
+                print(f"  {key:20s} → {path}", file=sys.stderr)
+        return 1
 
     print(f"\nDone. {len(results)} dataset(s) processed.")
     for key, path in results.items():

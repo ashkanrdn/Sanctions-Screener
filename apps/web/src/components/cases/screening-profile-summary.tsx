@@ -14,6 +14,7 @@ export function ScreeningProfileSummaryCard(props: {
         <div>
           <p className="text-xs uppercase text-muted-foreground">Policy</p>
           <p>{props.summary.policyVersion}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{props.summary.scopeLabel}</p>
         </div>
         <div>
           <p className="text-xs uppercase text-muted-foreground">Jurisdictions</p>
@@ -27,6 +28,33 @@ export function ScreeningProfileSummaryCard(props: {
               </span>
             ))}
           </div>
+        </div>
+        <div>
+          <p className="text-xs uppercase text-muted-foreground">Active sources</p>
+          <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+            {props.summary.activeSources.map((source) => (
+              <li key={source.id}>
+                <p className="font-medium text-foreground">{source.name}</p>
+                <p className="text-xs uppercase tracking-wide">{source.jurisdiction}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className="text-xs uppercase text-muted-foreground">Dormant expansion sources</p>
+          <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+            {props.summary.dormantSources.map((source) => (
+              <li key={source.id}>
+                <p className="font-medium text-foreground">{source.name}</p>
+                <p className="text-xs uppercase tracking-wide">{source.jurisdiction}</p>
+              </li>
+            ))}
+          </ul>
+          {props.summary.futureExpansionNote ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {props.summary.futureExpansionNote}
+            </p>
+          ) : null}
         </div>
         <div>
           <p className="text-xs uppercase text-muted-foreground">Categories</p>

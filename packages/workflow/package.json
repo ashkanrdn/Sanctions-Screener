@@ -8,6 +8,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@aml-dd/contracts": "workspace:*"
+    "@aml-dd/connectors": "workspace:*",
+    "@aml-dd/contracts": "workspace:*",
+    "@aml-dd/policy": "workspace:*"
   }
 }

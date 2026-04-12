@@ -1,12 +1,15 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
 import { SANCTIONS_SOURCES } from "@aml-dd/connectors";
+import { buildSeedPolicyRecords } from "@aml-dd/policy";
 
 import { createPrismaClient } from "./prisma";
 
 type SeedDb = PrismaClient | Prisma.TransactionClient;
 
 export async function seedDefaults(db: SeedDb) {
+  const policies = buildSeedPolicyRecords();
+
   await db.user.upsert({
     where: { id: "user-analyst-1" },
     update: {
@@ -22,26 +25,22 @@ export async function seedDefaults(db: SeedDb) {
     }
   });
 
-  await db.policy.upsert({
-    where: { id: "policy-v1" },
-    update: {
-      version: "policy.v1",
-      name: "Internal MVP Policy",
-      config: {
-        supportedJurisdictions: ["GB", "US", "EU", "AE"],
-        lowRiskRequiresCompleteCoverage: true
+  for (const policy of policies) {
+    await db.policy.upsert({
+      where: { id: policy.id },
+      update: {
+        version: policy.version,
+        name: policy.name,
+        config: policy.config
+      },
+      create: {
+        id: policy.id,
+        version: policy.version,
+        name: policy.name,
+        config: policy.config
       }
-    },
-    create: {
-      id: "policy-v1",
-      version: "policy.v1",
-      name: "Internal MVP Policy",
-      config: {
-        supportedJurisdictions: ["GB", "US", "EU", "AE"],
-        lowRiskRequiresCompleteCoverage: true
-      }
-    }
-  });
+    });
+  }
 
   // Seed SourceDefinition rows for all known sanctions sources.
   // Active (OFAC) sources are seeded identically to expansion sources;

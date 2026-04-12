@@ -1,15 +1,14 @@
 """
 Dataset configuration for OpenSanctions downloads.
 
-Each entry defines:
-  - index_url: canonical metadata URL (never changes between versions)
-  - active: True = participates in core_sanctions_screening; False = snapshot only
-  - resources: file names to download (matched against index.json resource list by name)
-  - include_source: also grab any resource whose name starts with "source."
+The canonical source list lives in packages/connectors/src/sanctions/registry-data.json
+so the Python downloader and TypeScript registry cannot drift.
 """
 from __future__ import annotations
 
-from typing import TypedDict
+import json
+from pathlib import Path
+from typing import Any, TypedDict
 
 
 class DatasetConfig(TypedDict, total=False):
@@ -18,41 +17,43 @@ class DatasetConfig(TypedDict, total=False):
     resources: list[str]
     include_source: bool
 
+def _repo_root() -> Path:
+    p = Path(__file__).resolve()
+    for parent in p.parents:
+        if (parent / "pnpm-workspace.yaml").exists():
+            return parent
+    return Path.cwd()
 
-DATASETS: dict[str, DatasetConfig] = {
-    "us_ofac_sdn": {
-        "index_url": "https://data.opensanctions.org/datasets/latest/us_ofac_sdn/index.json",
-        "active": True,
-        "resources": ["targets.nested.json", "targets.simple.csv", "source.xml"],
-    },
-    "us_ofac_cons": {
-        "index_url": "https://data.opensanctions.org/datasets/latest/us_ofac_cons/index.json",
-        "active": True,
-        "resources": ["targets.nested.json", "targets.simple.csv", "source.xml"],
-    },
-    "sanctions": {
-        "index_url": "https://data.opensanctions.org/datasets/latest/sanctions/index.json",
-        "active": False,
-        "resources": ["targets.nested.json", "targets.simple.csv"],
-    },
-    "default": {
-        "index_url": "https://data.opensanctions.org/datasets/latest/default/index.json",
-        "active": False,
-        "resources": ["targets.nested.json", "targets.simple.csv"],
-    },
-    "us_trade_csl": {
-        "index_url": "https://data.opensanctions.org/datasets/latest/us_trade_csl/index.json",
-        "active": False,
-        "resources": ["targets.nested.json", "targets.simple.csv"],
-        "include_source": True,
-    },
-    "us_bis_denied": {
-        "index_url": "https://data.opensanctions.org/datasets/latest/us_bis_denied/index.json",
-        "active": False,
-        "resources": ["targets.nested.json", "targets.simple.csv"],
-        "include_source": True,
-    },
-}
+
+def _load_registry_data() -> list[dict[str, Any]]:
+    registry_path = (
+        _repo_root()
+        / "packages"
+        / "connectors"
+        / "src"
+        / "sanctions"
+        / "registry-data.json"
+    )
+    payload = json.loads(registry_path.read_text())
+    return list(payload.get("sources", []))
+
+
+def _build_datasets() -> dict[str, DatasetConfig]:
+    datasets: dict[str, DatasetConfig] = {}
+
+    for source in _load_registry_data():
+        dataset_key = str(source["datasetKey"])
+        datasets[dataset_key] = {
+            "index_url": f"https://data.opensanctions.org/datasets/latest/{dataset_key}/index.json",
+            "active": bool(source.get("active", False)),
+            "resources": [str(resource) for resource in source.get("resources", [])],
+            "include_source": bool(source.get("includeSource", False)),
+        }
+
+    return datasets
+
+
+DATASETS: dict[str, DatasetConfig] = _build_datasets()
 
 # Only these datasets participate in active screening.
 ACTIVE_DATASET_KEYS: list[str] = [k for k, v in DATASETS.items() if v.get("active")]

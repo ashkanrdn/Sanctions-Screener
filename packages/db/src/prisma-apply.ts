@@ -12,9 +12,9 @@ export async function applyPrismaSchema(
   await ensurePostgresDatabase(databaseUrl, options.reset ?? false);
 
   const command = [
-    `DATABASE_URL='${databaseUrl}' pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`,
-    `DATABASE_URL='${databaseUrl}' pnpm exec prisma db execute --stdin`
-  ].join(" | ");
+    `DATABASE_URL='${databaseUrl}' pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script | DATABASE_URL='${databaseUrl}' pnpm exec prisma db execute --stdin`,
+    `DATABASE_URL='${databaseUrl}' pnpm exec prisma db execute --stdin <<< "CREATE EXTENSION IF NOT EXISTS pg_trgm;"`
+  ].join(" && ");
 
   await execFile("zsh", ["-lc", command], {
     cwd: fileURLToPath(packageRoot),

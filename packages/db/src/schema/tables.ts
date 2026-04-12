@@ -13,7 +13,8 @@ export const tableNames = {
   sourceCoverage: "source_coverage",
   riskDecisions: "risk_decisions",
   caseEvents: "case_events",
-  reports: "reports"
+  reports: "reports",
+  investigationReports: "investigation_reports"
 } as const;
 
 export type TableName = (typeof tableNames)[keyof typeof tableNames];

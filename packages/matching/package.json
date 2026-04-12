@@ -1,0 +1,15 @@
+{
+  "name": "@aml-dd/matching",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aml-dd/connectors": "workspace:*",
+    "@aml-dd/contracts": "workspace:*",
+    "@prisma/client": "^7.7.0"
+  }
+}

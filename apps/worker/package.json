@@ -9,9 +9,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aml-dd/agents": "workspace:*",
     "@aml-dd/connectors": "workspace:*",
+    "@aml-dd/contracts": "workspace:*",
     "@aml-dd/db": "workspace:*",
+    "@aml-dd/matching": "workspace:*",
     "@aml-dd/memory": "workspace:*",
+    "@aml-dd/policy": "workspace:*",
     "@aml-dd/workflow": "workspace:*"
   }
 }

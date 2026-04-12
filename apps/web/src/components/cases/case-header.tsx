@@ -11,6 +11,7 @@ export function CaseHeader(props: {
   riskLabel: string;
   stageLabel: string;
   statusLabel: string;
+  onChanged?: () => void;
 }) {
   const router = useRouter();
   const [pendingAction, setPendingAction] = useState<"start" | "cancel" | null>(
@@ -25,6 +26,7 @@ export function CaseHeader(props: {
     });
 
     router.refresh();
+    props.onChanged?.();
     setPendingAction(null);
   }
 
