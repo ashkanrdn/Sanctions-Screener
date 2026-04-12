@@ -6,10 +6,13 @@ export function ReviewWorkspace(props: {
   right: ReactNode;
 }) {
   return (
-    <section className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)_320px]">
-      <div className="space-y-4">{props.left}</div>
+    <section className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)_320px]">
+      {/* Left — supplementary context: tight grouping, clearly secondary */}
+      <div className="space-y-3">{props.left}</div>
+      {/* Center — primary evidence: generous spacing, dominant column */}
       <div className="space-y-4">{props.center}</div>
-      <div className="space-y-4">{props.right}</div>
+      {/* Right — actions & log: tighter rhythm, ready-to-act */}
+      <div className="space-y-3">{props.right}</div>
     </section>
   );
 }

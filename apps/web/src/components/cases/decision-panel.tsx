@@ -26,7 +26,7 @@ export function DecisionPanel(props: {
   const [rating, setRating] = useState(
     suggestedDecision?.rating ?? props.currentRiskLabel
   );
-  const [reasonCode, setReasonCode] = useState("");
+  const [reasonCode, setReasonCode] = useState("manual-review-complete");
   const [rationale, setRationale] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +57,7 @@ export function DecisionPanel(props: {
     }
 
     setSubmittingReview(false);
-    setReasonCode("");
+    setReasonCode("manual-review-complete");
     setRationale("");
     props.onChanged();
   }
@@ -68,18 +68,18 @@ export function DecisionPanel(props: {
       subtitle="Dispose findings and record the analyst's final rating."
     >
       <div className="space-y-4">
-        <div className="rounded-lg border border-border/70 bg-background p-3 text-sm">
-          <p className="text-xs uppercase text-muted-foreground">Suggested risk</p>
-          <p className="mt-1 font-medium">{suggestedDecision?.rating ?? "Not available"}</p>
+        <div className="text-sm">
+          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Suggested risk</p>
+          <p className="mt-0.5 font-medium">{suggestedDecision?.rating ?? "—"}</p>
           {suggestedDecision ? (
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               {suggestedDecision.rationale}
             </p>
           ) : null}
         </div>
 
         <div className="space-y-3">
-          <p className="text-xs uppercase text-muted-foreground">
+          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
             Pending findings ({pendingFindings.length})
           </p>
           {pendingFindings.length === 0 ? (
@@ -98,10 +98,10 @@ export function DecisionPanel(props: {
           )}
         </div>
 
-        <div className="space-y-3 rounded-lg border border-border/70 bg-background p-3">
-          <p className="text-xs uppercase text-muted-foreground">Final analyst rating</p>
+        <div className="space-y-3 border-t border-border pt-4">
+          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Final analyst rating</p>
 
-          <label className="block space-y-2">
+          <label className="block space-y-1.5">
             <span className="text-xs text-muted-foreground">Rating</span>
             <select
               value={rating}
@@ -117,7 +117,7 @@ export function DecisionPanel(props: {
             </select>
           </label>
 
-          <label className="block space-y-2">
+          <label className="block space-y-1.5">
             <span className="text-xs text-muted-foreground">Reason code</span>
             <input
               value={reasonCode}
@@ -129,14 +129,14 @@ export function DecisionPanel(props: {
             />
           </label>
 
-          <label className="block space-y-2">
+          <label className="block space-y-1.5">
             <span className="text-xs text-muted-foreground">Rationale</span>
             <textarea
               value={rationale}
               onChange={(event) => {
                 setRationale(event.target.value);
               }}
-              className="min-h-24 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              className="min-h-20 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
               placeholder="Summarize why this rating should stand."
             />
           </label>

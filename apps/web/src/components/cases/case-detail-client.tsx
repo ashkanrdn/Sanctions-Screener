@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import type {
+  Case,
   CaseEvent,
   Finding,
   Lead,
@@ -21,13 +22,10 @@ import { Panel } from "./panel";
 import { ResultsOverview } from "./results-overview";
 import { ReviewWorkspace } from "./review-workspace";
 import { ScreeningProfileSummaryCard } from "./screening-profile-summary";
+import { isWorkflowAutomatedRunning, WorkflowActivityBanner } from "./workflow-activity-banner";
 
 type ReviewPayload = {
-  caseRecord: {
-    id: string;
-    mode: string;
-    status: string;
-  };
+  caseRecord: Pick<Case, "id" | "mode" | "status">;
   primarySubject: {
     displayName: string;
     jurisdiction?: string;
@@ -62,6 +60,19 @@ export function CaseDetailClient(props: { caseId: string }) {
     void load();
   }, [props.caseId, refreshToken]);
 
+  const workflowStatus = data?.caseRecord.status;
+  useEffect(() => {
+    if (!workflowStatus || !isWorkflowAutomatedRunning(workflowStatus)) {
+      return;
+    }
+    const intervalId = setInterval(() => {
+      setRefreshToken((value) => value + 1);
+    }, 2500);
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [workflowStatus]);
+
   if (!data) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-7xl items-center px-6 py-10">
@@ -73,7 +84,7 @@ export function CaseDetailClient(props: { caseId: string }) {
   const subjectName = data.primarySubject?.displayName ?? "Unknown subject";
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-4 px-6 py-6">
       <CaseHeader
         caseId={data.caseRecord.id}
         caseStatus={data.caseRecord.status}
@@ -81,27 +92,33 @@ export function CaseDetailClient(props: { caseId: string }) {
         riskLabel={data.workflowHeader.riskLabel}
         stageLabel={data.workflowHeader.stageLabel}
         statusLabel={data.workflowHeader.statusLabel}
+        workflowInProgress={isWorkflowAutomatedRunning(data.caseRecord.status)}
         onChanged={() => {
           setRefreshToken((value) => value + 1);
         }}
       />
 
+      <WorkflowActivityBanner
+        status={data.caseRecord.status}
+        stageLabel={data.workflowHeader.stageLabel}
+      />
+
       <ReviewWorkspace
         left={
           <>
-            <Panel title="Subject summary" subtitle="Key entity facts">
-              <dl className="space-y-3 text-sm">
-                <div>
-                  <dt className="text-xs uppercase text-muted-foreground">Name</dt>
-                  <dd>{subjectName}</dd>
+            <Panel title="Subject summary">
+              <dl className="space-y-1.5 text-xs">
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">Name</dt>
+                  <dd className="truncate text-right text-sm font-medium">{subjectName}</dd>
                 </div>
-                <div>
-                  <dt className="text-xs uppercase text-muted-foreground">Jurisdiction</dt>
-                  <dd>{data.primarySubject?.jurisdiction ?? "Not provided"}</dd>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">Jurisdiction</dt>
+                  <dd className="text-sm">{data.primarySubject?.jurisdiction ?? "—"}</dd>
                 </div>
-                <div>
-                  <dt className="text-xs uppercase text-muted-foreground">Mode</dt>
-                  <dd>{data.caseRecord.mode.replaceAll("_", " ")}</dd>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">Mode</dt>
+                  <dd className="text-sm capitalize">{data.caseRecord.mode.replaceAll("_", " ")}</dd>
                 </div>
               </dl>
             </Panel>

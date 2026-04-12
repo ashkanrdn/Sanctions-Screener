@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import type { TavilySearchResponse } from "@aml-dd/connectors";
+import type { TavilySearchResponse } from "@aml-dd/connectors/osint";
 
 import { Button } from "@/components/ui/button";
 
@@ -11,6 +11,7 @@ import { Panel } from "./panel";
 type IntegrationStatus = {
   tavilyConfigured: boolean;
   redisMemoryConfigured: boolean;
+  geminiConfigured: boolean;
 };
 
 export function IntegrationsPanel(props: {
@@ -32,6 +33,10 @@ export function IntegrationsPanel(props: {
     void load();
   }, []);
 
+  const configuredCount = status
+    ? [status.tavilyConfigured, status.redisMemoryConfigured, status.geminiConfigured].filter(Boolean).length
+    : null;
+
   async function runTavilySearch() {
     setLoading(true);
     setMessage(null);
@@ -39,9 +44,7 @@ export function IntegrationsPanel(props: {
 
     const response = await fetch("/api/integrations/tavily/search", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         query: `${props.subjectName} ${props.jurisdiction ?? ""} sanctions ownership`,
         search_depth: "basic",
@@ -67,20 +70,48 @@ export function IntegrationsPanel(props: {
   return (
     <Panel
       title="Integrations"
-      subtitle="Runtime status for Tavily and Redis Agent Memory."
+      count={configuredCount !== null ? `${configuredCount}/2` : undefined}
+      collapsible
+      defaultOpen={false}
     >
       <div className="space-y-4 text-sm">
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
             <span>Tavily</span>
-            <span className="text-muted-foreground">
-              {status?.tavilyConfigured ? "Configured" : "Not configured"}
+            <span
+              className={
+                status?.tavilyConfigured ? "text-emerald-600" : "text-muted-foreground"
+              }
+            >
+              {status === null ? "—" : status.tavilyConfigured ? "configured" : "not configured"}
             </span>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between text-xs">
             <span>Redis Agent Memory</span>
-            <span className="text-muted-foreground">
-              {status?.redisMemoryConfigured ? "Configured" : "Not configured"}
+            <span
+              className={
+                status?.redisMemoryConfigured ? "text-emerald-600" : "text-muted-foreground"
+              }
+            >
+              {status === null
+                ? "—"
+                : status.redisMemoryConfigured
+                  ? "configured"
+                  : "not configured"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-xs">
+            <span>Gemini reasoning</span>
+            <span
+              className={
+                status?.geminiConfigured ? "text-emerald-600" : "text-muted-foreground"
+              }
+            >
+              {status === null
+                ? "—"
+                : status.geminiConfigured
+                  ? "configured"
+                  : "not configured"}
             </span>
           </div>
         </div>
@@ -88,23 +119,20 @@ export function IntegrationsPanel(props: {
         <div className="space-y-3">
           <Button
             type="button"
+            size="sm"
             variant="outline"
-            onClick={() => {
-              void runTavilySearch();
-            }}
+            onClick={() => void runTavilySearch()}
             disabled={loading}
           >
-            {loading ? "Searching Tavily..." : "Run Tavily search"}
+            {loading ? "Searching..." : "Run Tavily search"}
           </Button>
 
-          {message ? (
-            <p className="text-xs text-muted-foreground">{message}</p>
-          ) : null}
+          {message ? <p className="text-xs text-muted-foreground">{message}</p> : null}
 
           {results ? (
-            <div className="space-y-3">
+            <div className="space-y-2">
               <p className="text-xs text-muted-foreground">
-                Returned {results.results.length} result(s)
+                {results.results.length} result(s)
               </p>
               {results.results.slice(0, 3).map((result) => (
                 <article
@@ -112,10 +140,8 @@ export function IntegrationsPanel(props: {
                   className="rounded-lg border border-border/70 bg-background p-3"
                 >
                   <h3 className="text-sm font-medium">{result.title}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">{result.url}</p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {result.content}
-                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{result.url}</p>
+                  <p className="mt-1.5 text-xs text-muted-foreground">{result.content}</p>
                 </article>
               ))}
             </div>

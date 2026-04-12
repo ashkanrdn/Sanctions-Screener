@@ -30,28 +30,33 @@ export function AuditLogPanel(props: {
   }, [props.caseId]);
 
   return (
-    <Panel title="Audit log" subtitle="System and analyst actions">
-      <div className="space-y-3">
+    <Panel
+      title="Audit log"
+      count={events.length}
+      collapsible
+      defaultOpen={false}
+    >
+      <div className="h-[min(28rem,45vh)] overflow-y-auto overflow-x-hidden overscroll-y-contain [scrollbar-gutter:stable] pr-1">
         {events.length === 0 ? (
           <p className="text-sm text-muted-foreground">No events yet.</p>
         ) : (
-          events.map((event) => (
-            <article
-              key={event.id}
-              className="rounded-lg border border-border/70 bg-background p-3"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium">{event.summary}</p>
-                <span className="text-[11px] text-muted-foreground">
-                  {new Date(event.createdAt).toLocaleTimeString()}
+          <ol className="space-y-1">
+            {events.map((event) => (
+              <li key={event.id} className="flex items-baseline gap-3 text-xs">
+                <span className="shrink-0 font-heading tabular-nums text-[10px] text-muted-foreground">
+                  {new Date(event.createdAt).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit"
+                  })}
                 </span>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
-                <span>{event.actorType}</span>
-                <span>{event.eventType}</span>
-              </div>
-            </article>
-          ))
+                <span className="min-w-0 flex-1 text-foreground">{event.summary}</span>
+                <span className="shrink-0 text-[10px] text-muted-foreground">
+                  {event.actorType}
+                </span>
+              </li>
+            ))}
+          </ol>
         )}
       </div>
     </Panel>

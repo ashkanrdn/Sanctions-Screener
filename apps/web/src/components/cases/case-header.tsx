@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { isFinalReportReady, openFinalReportWindow } from "@/lib/final-report";
+import { riskBadgeClass } from "@/lib/risk";
 
 export function CaseHeader(props: {
   caseId: string;
@@ -13,6 +15,8 @@ export function CaseHeader(props: {
   riskLabel: string;
   stageLabel: string;
   statusLabel: string;
+  /** When true, automated investigation is queued or running — hide duplicate starts */
+  workflowInProgress?: boolean;
   onChanged?: () => void;
 }) {
   const canOpenFinalReport = isFinalReportReady(props.caseStatus);
@@ -34,61 +38,78 @@ export function CaseHeader(props: {
   }
 
   return (
-    <header className="rounded-xl border border-border bg-card p-5 shadow-sm">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="space-y-2">
-          <p className="text-xs uppercase text-muted-foreground">Case review</p>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            {props.subjectName}
-          </h1>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="rounded-full border border-border px-3 py-1">
-              Risk: {props.riskLabel}
-            </span>
-            <span className="rounded-full border border-border px-3 py-1">
-              Stage: {props.stageLabel}
-            </span>
-            <span className="rounded-full border border-border px-3 py-1">
-              Status: {props.statusLabel}
-            </span>
-          </div>
-        </div>
+    <header className="space-y-2">
+      <Link
+        href="/cases"
+        className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+      >
+        ← Cases
+      </Link>
 
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            onClick={() => {
-              void runAction("start");
-            }}
-            disabled={pendingAction !== null}
-          >
-            {pendingAction === "start" ? "Starting..." : "Start workflow"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              openFinalReportWindow(window, props.caseId);
-            }}
-            disabled={pendingAction !== null || !canOpenFinalReport}
-            title={
-              canOpenFinalReport
-                ? "Open the final HTML report in a new tab."
-                : "Final reports are available after analyst review is complete."
-            }
-          >
-            Open final report
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              void runAction("cancel");
-            }}
-            disabled={pendingAction !== null}
-          >
-            {pendingAction === "cancel" ? "Cancelling..." : "Cancel"}
-          </Button>
+      <div className="rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="space-y-2">
+            <p className="font-heading text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              Case review
+            </p>
+            <h1 className="text-3xl font-semibold tracking-tight">
+              {props.subjectName}
+            </h1>
+            <div className="flex flex-wrap gap-2">
+              <span
+                className={`rounded-full border px-3 py-1 text-xs font-medium ${riskBadgeClass(props.riskLabel)}`}
+              >
+                Risk: {props.riskLabel}
+              </span>
+              <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
+                Stage: {props.stageLabel}
+              </span>
+              <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
+                Status: {props.statusLabel}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              onClick={() => {
+                void runAction("start");
+              }}
+              disabled={pendingAction !== null || props.workflowInProgress}
+            >
+              {pendingAction === "start"
+                ? "Starting..."
+                : props.workflowInProgress
+                  ? "Workflow running"
+                  : "Start workflow"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                openFinalReportWindow(window, props.caseId);
+              }}
+              disabled={pendingAction !== null || !canOpenFinalReport}
+              title={
+                canOpenFinalReport
+                  ? "Open the final HTML report in a new tab."
+                  : "Final reports are available after analyst review is complete."
+              }
+            >
+              Open final report
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                void runAction("cancel");
+              }}
+              disabled={pendingAction !== null}
+            >
+              {pendingAction === "cancel" ? "Cancelling..." : "Cancel"}
+            </Button>
+          </div>
         </div>
       </div>
     </header>

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { riskBadgeClass } from "@/lib/risk";
+
 type CaseListItem = {
   id: string;
   name: string;
@@ -27,28 +29,53 @@ export function CasesListClient() {
   }, []);
 
   return (
-    <section className="rounded-xl border border-border bg-card shadow-sm">
-      <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 border-b border-border px-4 py-3 text-xs uppercase text-muted-foreground">
-        <span>Case</span>
-        <span>Status</span>
-        <span>Risk</span>
-        <span>Updated</span>
+    <section className="rounded-xl border border-border bg-card">
+      <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 border-b border-border px-4 py-3">
+        <span className="font-heading text-[10px] uppercase tracking-wider text-muted-foreground">
+          Case
+        </span>
+        <span className="font-heading text-[10px] uppercase tracking-wider text-muted-foreground">
+          Status
+        </span>
+        <span className="font-heading text-[10px] uppercase tracking-wider text-muted-foreground">
+          Risk
+        </span>
+        <span className="font-heading text-[10px] uppercase tracking-wider text-muted-foreground">
+          Updated
+        </span>
       </div>
       {cases.length === 0 ? (
-        <div className="px-4 py-10 text-sm text-muted-foreground">
-          No cases yet. Create the first one to review the workflow shell.
+        <div className="px-4 py-12 text-sm text-muted-foreground">
+          No cases yet.{" "}
+          <Link
+            href="/cases/new"
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            Create the first one
+          </Link>
+          .
         </div>
       ) : (
         cases.map((item) => (
           <Link
             key={item.id}
             href={`/cases/${item.id}`}
-            className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 px-4 py-4 text-sm transition-colors hover:bg-muted/30"
+            className="grid grid-cols-[2fr_1fr_1fr_1fr] items-center gap-4 border-b border-border/50 px-4 py-3.5 text-sm transition-colors last:border-0 hover:bg-muted/20"
           >
-            <span>{item.name}</span>
-            <span className="capitalize">{item.status.replaceAll("_", " ")}</span>
-            <span>{item.riskLabel}</span>
-            <span>{new Date(item.updatedAt).toLocaleString()}</span>
+            <span className="font-medium">{item.name}</span>
+            <span className="text-xs capitalize text-muted-foreground">
+              {item.status.replaceAll("_", " ")}
+            </span>
+            <span>
+              <span
+                className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${riskBadgeClass(item.riskLabel)}`}
+              >
+                {item.riskLabel}
+              </span>
+            </span>
+            <span className="font-heading text-xs text-muted-foreground">
+              {new Date(item.updatedAt).toLocaleString()}
+            </span>
           </Link>
         ))
       )}

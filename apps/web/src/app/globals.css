@@ -139,3 +139,34 @@ body {
     @apply font-sans;
   }
 }
+
+/* ── Landing page animations ── */
+.hero-label { animation: fadeUp 0.45s 0.05s ease-out both; }
+.hero-title { animation: fadeUp 0.5s  0.15s ease-out both; }
+.hero-body  { animation: fadeUp 0.45s 0.27s ease-out both; }
+.hero-cta   { animation: fadeUp 0.45s 0.38s ease-out both; }
+.hero-stats { animation: fadeUp 0.45s 0.5s  ease-out both; }
+.hero-feed  { animation: fadeUp 0.6s  0.22s ease-out both; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scanline {
+  0%   { transform: translateY(-4px); opacity: 0; }
+  6%   { opacity: 1; }
+  94%  { opacity: 0.5; }
+  100% { transform: translateY(400px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-label, .hero-title, .hero-body, .hero-cta, .hero-stats, .hero-feed {
+    animation: none;
+  }
+}
