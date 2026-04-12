@@ -157,4 +157,40 @@ describe("TavilyClient", () => {
       'Tavily request failed with 422 Unprocessable Entity on /research: {"detail":"input is required"}'
     );
   });
+
+  it("reports the last observed Tavily status when a research task times out", async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          request_id: "rq-timeout",
+          status: "pending"
+        })
+      })
+      .mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          request_id: "rq-timeout",
+          status: "pending",
+          response_time: 17.2
+        })
+      });
+
+    const client = new TavilyClient({
+      apiKey: "tvly-test",
+      fetchFn,
+      researchPollAttempts: 2,
+      researchPollDelayMs: 1
+    });
+
+    await expect(
+      client.research({
+        input: "saipa sanctions OFAC",
+        model: "mini"
+      })
+    ).rejects.toThrow(
+      "Tavily research task rq-timeout did not complete after 2 poll attempts (2ms wait budget). Last status: pending, Tavily response_time: 17.2."
+    );
+  });
 });

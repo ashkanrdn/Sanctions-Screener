@@ -5,6 +5,8 @@ export type TavilyClientConfig = {
   project?: string;
   baseUrl?: string;
   fetchFn?: TavilyFetch;
+  researchPollAttempts?: number;
+  researchPollDelayMs?: number;
 };
 
 export type TavilySearchDepth = "basic" | "advanced" | "fast" | "ultra-fast";
@@ -128,6 +130,8 @@ export class TavilyClient {
   private readonly project?: string;
   private readonly baseUrl: string;
   private readonly fetchFn: TavilyFetch;
+  private readonly researchPollAttempts: number;
+  private readonly researchPollDelayMs: number;
 
   constructor(config: TavilyClientConfig) {
     if (!config.apiKey) {
@@ -138,6 +142,8 @@ export class TavilyClient {
     this.project = config.project;
     this.baseUrl = config.baseUrl ?? "https://api.tavily.com";
     this.fetchFn = config.fetchFn ?? fetch;
+    this.researchPollAttempts = config.researchPollAttempts ?? 30;
+    this.researchPollDelayMs = config.researchPollDelayMs ?? 2_000;
   }
 
   async search(request: TavilySearchRequest): Promise<TavilySearchResponse> {
@@ -237,20 +243,25 @@ export class TavilyClient {
       delayMs?: number;
     } = {}
   ): Promise<TavilyResearchResponse> {
-    const attempts = options.attempts ?? 12;
-    const delayMs = options.delayMs ?? 1_000;
+    const attempts = options.attempts ?? this.researchPollAttempts;
+    const delayMs = options.delayMs ?? this.researchPollDelayMs;
+    let lastObservedStatus: string | undefined;
+    let lastResponseTime: string | number | undefined;
 
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       const response = await this.request<TavilyResearchStatusResponse>(
         "GET",
         `/research/${requestId}`
       );
+      lastObservedStatus = response.status;
+      lastResponseTime = response.response_time;
 
       console.info("[tavily] research status", {
         requestId,
         attempt,
         status: response.status,
-        sourceCount: response.sources?.length ?? 0
+        sourceCount: response.sources?.length ?? 0,
+        responseTime: response.response_time ?? null
       });
 
       if (response.status === "completed") {
@@ -267,7 +278,7 @@ export class TavilyClient {
     }
 
     throw new Error(
-      `Tavily research task ${requestId} did not complete after ${attempts} poll attempts.`
+      `Tavily research task ${requestId} did not complete after ${attempts} poll attempts (${attempts * delayMs}ms wait budget). Last status: ${lastObservedStatus ?? "unknown"}${lastResponseTime !== undefined ? `, Tavily response_time: ${String(lastResponseTime)}` : ""}.`
     );
   }
 }
@@ -282,7 +293,9 @@ export function createTavilyClientFromEnv(fetchFn?: TavilyFetch) {
   return new TavilyClient({
     apiKey,
     project: process.env.TAVILY_PROJECT,
-    fetchFn
+    fetchFn,
+    researchPollAttempts: parsePositiveInt(process.env.TAVILY_RESEARCH_POLL_ATTEMPTS),
+    researchPollDelayMs: parsePositiveInt(process.env.TAVILY_RESEARCH_POLL_DELAY_MS)
   });
 }
 
@@ -317,4 +330,17 @@ async function readErrorBody(response: Response) {
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function parsePositiveInt(value: string | undefined) {
+  if (!value) {
+    return undefined;
+  }
+
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return undefined;
+  }
+
+  return parsed;
 }
