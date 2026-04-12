@@ -10,6 +10,22 @@ export type AgentRuntimeConfig = {
   modelId: string;
 };
 
+export type AgentStepTrace = {
+  agentStep: string;
+  model: string;
+  mode: AgentExecutionMode;
+  googleEnabled: boolean;
+  summary: string;
+  counts?: Record<string, number | string | boolean>;
+};
+
+export function hasGoogleApiKey(env: NodeJS.ProcessEnv = process.env) {
+  return Boolean(
+    env.GEMINI_API_KEY?.trim() ||
+    env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()
+  );
+}
+
 export function getAgentRuntimeConfig(
   env: NodeJS.ProcessEnv = process.env
 ): AgentRuntimeConfig {
@@ -21,7 +37,7 @@ export function getAgentRuntimeConfig(
 
   return {
     mode,
-    modelId: env.AML_DD_AGENT_MODEL ?? "gemini-2.5-flash"
+    modelId: env.AML_DD_AGENT_MODEL ?? "gemini-3-flash-preview"
   };
 }
 
@@ -34,16 +50,14 @@ export function shouldUseGoogle(
   env: NodeJS.ProcessEnv = process.env
 ) {
   if (config.mode === "google") {
-    return true;
+    return hasGoogleApiKey(env);
   }
 
   if (config.mode === "heuristic") {
     return false;
   }
 
-  return Boolean(
-    env.GEMINI_API_KEY?.trim() || env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()
-  );
+  return hasGoogleApiKey(env);
 }
 
 export function getGoogleProvider(env: NodeJS.ProcessEnv = process.env) {
@@ -55,6 +69,29 @@ export function getGoogleProvider(env: NodeJS.ProcessEnv = process.env) {
   }
 
   return google;
+}
+
+export function buildAgentStepTrace(input: {
+  step: string;
+  lane?: "fast" | "reasoning";
+  summary: string;
+  counts?: Record<string, number | string | boolean>;
+  env?: NodeJS.ProcessEnv;
+}): AgentStepTrace {
+  const config = getAgentRuntimeConfig(input.env);
+  const googleEnabled = shouldUseGoogle(config, input.env);
+
+  return {
+    agentStep: input.step,
+    model:
+      input.lane === "reasoning"
+        ? getReasoningModelId(input.env)
+        : config.modelId,
+    mode: config.mode,
+    googleEnabled,
+    summary: input.summary,
+    ...(input.counts ? { counts: input.counts } : {})
+  };
 }
 
 export async function generateStructuredObjectWithFallback<TSchema extends z.ZodTypeAny>(input: {
@@ -89,8 +126,19 @@ export async function generateStructuredObjectWithReasoning<TSchema extends z.Zo
   system: string;
   prompt: string;
   schema: TSchema;
+  fallback?: () => Promise<z.infer<TSchema>> | z.infer<TSchema>;
   env?: NodeJS.ProcessEnv;
 }): Promise<z.infer<TSchema>> {
+  const config = getAgentRuntimeConfig(input.env);
+  if (!shouldUseGoogle(config, input.env)) {
+    if (input.fallback) {
+      return input.fallback();
+    }
+    throw new Error(
+      "Gemini reasoning is unavailable because no Google Generative AI API key is configured."
+    );
+  }
+
   const provider = getGoogleProvider(input.env);
   const modelId = getReasoningModelId(input.env);
   const result = await generateObject({
@@ -106,8 +154,19 @@ export async function generateStructuredObjectWithReasoning<TSchema extends z.Zo
 export async function generateTextWithReasoning(input: {
   system: string;
   prompt: string;
+  fallback?: () => Promise<string> | string;
   env?: NodeJS.ProcessEnv;
 }): Promise<string> {
+  const config = getAgentRuntimeConfig(input.env);
+  if (!shouldUseGoogle(config, input.env)) {
+    if (input.fallback) {
+      return input.fallback();
+    }
+    throw new Error(
+      "Gemini reasoning is unavailable because no Google Generative AI API key is configured."
+    );
+  }
+
   const provider = getGoogleProvider(input.env);
   const modelId = getReasoningModelId(input.env);
   const result = await generateText({
@@ -125,6 +184,13 @@ export function createInvestigationAgent<TOOLS extends ToolSet>(input: {
   maxSteps?: number;
   env?: NodeJS.ProcessEnv;
 }): ToolLoopAgent<never, TOOLS> {
+  const config = getAgentRuntimeConfig(input.env);
+  if (!shouldUseGoogle(config, input.env)) {
+    throw new Error(
+      "Gemini investigation orchestration is unavailable because no Google Generative AI API key is configured."
+    );
+  }
+
   const provider = getGoogleProvider(input.env);
   const modelId = getReasoningModelId(input.env);
   return new ToolLoopAgent({

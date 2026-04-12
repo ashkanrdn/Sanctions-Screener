@@ -80,6 +80,14 @@ For each candidate, determine the revised match state and provide your reasoning
 Return confirmed_hit only if you are highly confident (>85%) this is the same entity.
 Return no_hit only if there is a clear and specific conflict that rules out the match.`,
     schema: sanctionsReasoningOutputSchema,
+    fallback: () => ({
+      revisedCandidates: input.candidates.map((candidate) => ({
+        candidateId: candidate.candidateId,
+        revisedMatchState: candidate.matchState,
+        rationale: "Gemini reasoning unavailable; preserving deterministic sanctions assessment.",
+        confidence: 0.5
+      }))
+    }),
     env: input.env
   });
 }

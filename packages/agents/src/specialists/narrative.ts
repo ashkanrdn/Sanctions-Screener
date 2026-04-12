@@ -120,6 +120,28 @@ Your reports are used by financial institutions to make risk decisions.
 Write in a professional, factual tone. Clearly state what is known, what is uncertain, and what needs follow-up.
 Structure reports clearly with numbered sections. Do not speculate beyond the evidence provided.`,
     prompt,
+    fallback: () => [
+      "1. Executive Summary",
+      `Gemini narrative generation is unavailable because no Google Generative AI API key is configured. This report is a structured fallback summary for ${input.subjectName}.`,
+      "",
+      "2. Subject Identification",
+      entitySection,
+      "",
+      "3. Ownership & Control Structure",
+      ownershipSection,
+      "",
+      "4. Key Persons",
+      keyPersonSection,
+      "",
+      "5. Adverse Media & Legal Record",
+      adverseSection,
+      "",
+      "6. Sanctions Assessment",
+      sanctionsSection || "No sanctions reasoning output available.",
+      "",
+      "7. Conclusion & Recommended Action",
+      riskContext
+    ].join("\n"),
     env: input.env
   });
 

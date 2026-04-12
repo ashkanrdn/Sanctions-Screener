@@ -103,6 +103,19 @@ Possible/inconclusive hits: ${possibleHits.length}
 
 Based on all available evidence, determine the final risk rating and provide your reasoning.`,
     schema: riskReasoningOutputSchema,
+    fallback: () => ({
+      rating: (
+        blockedSources.length > 0
+          ? "incomplete"
+          : confirmedHits.length > 0 || possibleHits.length > 0
+            ? "high"
+            : "low"
+      ) as "low" | "high" | "critical" | "incomplete",
+      rationale: "Gemini reasoning unavailable; using conservative deterministic fallback.",
+      blockingFactors: blockedSources.map((source) => `${source.sourceDefinitionId}:${source.coverageState}`),
+      mitigatingFactors: blockedSources.length === 0 ? ["Required sources completed."] : [],
+      recommendedAction: blockedSources.length > 0 ? "Resolve required coverage gaps." : "Analyst review required."
+    }),
     env: input.env
   });
 }
