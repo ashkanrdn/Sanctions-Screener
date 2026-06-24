@@ -293,10 +293,11 @@ export default function HomePage() {
                   Contact
                 </p>
                 <h2 className="text-2xl font-semibold leading-tight">
-                  Talk to the SancTrust team.
+                  Talk to the developers.
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Product and deployment questions can go directly to the team.
+                  Bring product, integration, or deployment questions directly to
+                  the people building the system.
                 </p>
               </div>
             </div>
