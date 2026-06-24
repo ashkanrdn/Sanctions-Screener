@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, KeyRound, ShieldCheck } from "lucide-react";
+import { Check, Copy, KeyRound, Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -195,7 +195,7 @@ export default function HomePage() {
 
       <section
         id="bring-your-own-key"
-        className="mx-auto grid w-full max-w-6xl gap-6 px-6 pb-16 lg:grid-cols-[0.9fr_1.1fr]"
+        className="mx-auto grid w-full max-w-6xl gap-6 px-6 pb-10 lg:grid-cols-[0.9fr_1.1fr]"
       >
         <div className="rounded-lg border border-border bg-background/95 p-5">
           <div className="flex items-start gap-3">
@@ -277,6 +277,44 @@ export default function HomePage() {
             <Button asChild variant="outline">
               <Link href="/cases">Open workspace</Link>
             </Button>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl px-6 pb-16">
+        <div className="rounded-lg border border-border bg-background p-5">
+          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-sky-200 bg-sky-50 text-sky-700">
+                <Mail className="h-4 w-4" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="font-heading text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
+                  Contact
+                </p>
+                <h2 className="text-2xl font-semibold leading-tight">
+                  Talk to the SancTrust team.
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Product and deployment questions can go directly to the team.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button asChild variant="outline">
+                <a href="mailto:ashkan.rdn@gmail.com">
+                  <Mail className="h-4 w-4" />
+                  ashkan.rdn@gmail.com
+                </a>
+              </Button>
+              <Button asChild variant="outline">
+                <a href="mailto:amir@sanctrust.com">
+                  <Mail className="h-4 w-4" />
+                  amir@sanctrust.com
+                </a>
+              </Button>
+            </div>
           </div>
         </div>
       </section>
