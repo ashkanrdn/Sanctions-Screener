@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { TavilySearchResponse } from "@aml-dd/connectors/osint";
 
 import { Button } from "@/components/ui/button";
+import { buildByoCredentialHeaders } from "@/lib/byo-credentials";
 
 import { Panel } from "./panel";
 
@@ -25,7 +26,9 @@ export function IntegrationsPanel(props: {
 
   useEffect(() => {
     const load = async () => {
-      const response = await fetch("/api/integrations/status");
+      const response = await fetch("/api/integrations/status", {
+        headers: buildByoCredentialHeaders()
+      });
       const payload = (await response.json()) as IntegrationStatus;
       setStatus(payload);
     };
@@ -44,7 +47,10 @@ export function IntegrationsPanel(props: {
 
     const response = await fetch("/api/integrations/tavily/search", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...buildByoCredentialHeaders()
+      },
       body: JSON.stringify({
         query: `${props.subjectName} ${props.jurisdiction ?? ""} sanctions ownership`,
         search_depth: "basic",
@@ -70,7 +76,7 @@ export function IntegrationsPanel(props: {
   return (
     <Panel
       title="Integrations"
-      count={configuredCount !== null ? `${configuredCount}/2` : undefined}
+      count={configuredCount !== null ? `${configuredCount}/3` : undefined}
       collapsible
       defaultOpen={false}
     >

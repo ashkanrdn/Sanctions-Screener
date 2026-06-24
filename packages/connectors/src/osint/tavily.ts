@@ -283,8 +283,11 @@ export class TavilyClient {
   }
 }
 
-export function createTavilyClientFromEnv(fetchFn?: TavilyFetch) {
-  const apiKey = process.env.TAVILY_API_KEY;
+export function createTavilyClientFromEnv(
+  fetchFn?: TavilyFetch,
+  env: NodeJS.ProcessEnv = process.env
+) {
+  const apiKey = env.TAVILY_API_KEY;
 
   if (!apiKey) {
     throw new Error("TAVILY_API_KEY is not configured.");
@@ -292,10 +295,10 @@ export function createTavilyClientFromEnv(fetchFn?: TavilyFetch) {
 
   return new TavilyClient({
     apiKey,
-    project: process.env.TAVILY_PROJECT,
+    project: env.TAVILY_PROJECT,
     fetchFn,
-    researchPollAttempts: parsePositiveInt(process.env.TAVILY_RESEARCH_POLL_ATTEMPTS),
-    researchPollDelayMs: parsePositiveInt(process.env.TAVILY_RESEARCH_POLL_DELAY_MS)
+    researchPollAttempts: parsePositiveInt(env.TAVILY_RESEARCH_POLL_ATTEMPTS),
+    researchPollDelayMs: parsePositiveInt(env.TAVILY_RESEARCH_POLL_DELAY_MS)
   });
 }
 
