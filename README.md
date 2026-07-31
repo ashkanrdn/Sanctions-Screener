@@ -6,7 +6,7 @@
 
 SancTrust turns counterparty screening from scattered desk research into one reviewable workflow. It screens official sanctions data, investigates uncertain matches with agents, records the evidence behind each result, and leaves the final decision with a human analyst.
 
-[View the project presentation](https://v0-presentation-generation-beta-six.vercel.app/)
+[Watch the product demo](https://www.youtube.com/watch?v=JXubU0oLc3s) · [View the project presentation](https://v0-presentation-generation-beta-six.vercel.app/)
 
 | Workflow | Agent system | Default screening | Test coverage |
 | --- | --- | --- | --- |
