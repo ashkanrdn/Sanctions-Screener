@@ -1,251 +1,159 @@
-# AML/DD MVP
+# SancTrust
 
+### Agentic AML and sanctions due diligence with an analyst in control
 
-[SancTrust Slides](https://v0-presentation-generation-beta-six.vercel.app/)
+> 🏆 **Best Implementation Award — [IBM Enterprise Agents Hackathon](https://hackersquad.io/events/enterprise-agents-hackathon), April 2026**
 
+SancTrust turns counterparty screening from scattered desk research into one reviewable workflow. It screens official sanctions data, investigates uncertain matches with agents, records the evidence behind each result, and leaves the final decision with a human analyst.
 
-Internal AML and sanctions due diligence workspace.
+[View the project presentation](https://v0-presentation-generation-beta-six.vercel.app/)
 
-This monorepo contains:
-
-- a Next.js analyst UI
-- a local worker/API process that runs case workflow ticks
-- shared contracts, workflow logic, connectors, and Prisma-backed persistence
-
-The repo is set up so a new developer can clone it, set environment variables, and run the app locally without needing extra repo-specific setup steps.
-
-## Current Sanctions Data Sources
-
-The current MVP policy is US-centric. The active screening scope in `policy.v2` is:
-
-- OFAC Specially Designated Nationals (SDN)
-- OFAC Consolidated Sanctions List (CONS)
-- US BIS Denied Persons List
-
-### Active by default
-
-| Source | Status | Update cadence | Official URL |
+| Workflow | Agent system | Default screening | Test coverage |
 | --- | --- | --- | --- |
-| OFAC Specially Designated Nationals (SDN) | Active in `policy.v2` | Daily | <https://ofac.treasury.gov/sanctions-list-service> |
-| OFAC Consolidated Sanctions List (CONS) | Active in `policy.v2` | Daily | <https://ofac.treasury.gov/sanctions-list-service> |
-| US BIS Denied Persons List | Active in `policy.v2` | Weekly | <https://www.bis.doc.gov/index.php/policy-guidance/lists-of-parties-of-concern/denied-persons-list> |
+| 7 phases | 6 specialist tools | 3 official U.S. sources | 122 tests across 36 files |
 
-The source registry also contains mapped but currently dormant sources that are not part of the default active workflow:
+## What the project achieved
 
-- OpenSanctions Combined Sanctions
-- OpenSanctions Default Collection
-- US Consolidated Screening List (CSL)
+- Built a seven-phase case workflow from entity intake through screening, investigation, analyst review, and final report.
+- Combined deterministic sanctions matching with agentic research. Policy rules enforce risk bands and workflow gates; analysts own the final decision.
+- Made every material action traceable through persisted evidence, source coverage, risk decisions, and case events.
+- Added explicit human checkpoints. A case cannot quietly become low risk while evidence is unresolved or an active source failed.
+- Designed optional AI and data integrations to degrade safely, so the core workflow remains usable without Gemini, Tavily, Redis, or registry credentials.
 
-### Mapped but dormant
+## Product workflow
 
-| Source | Status | Update cadence | Official URL |
-| --- | --- | --- | --- |
-| OpenSanctions Combined Sanctions | Mapped, not active by default | Daily | <https://www.opensanctions.org/datasets/sanctions/> |
-| OpenSanctions Default Collection | Mapped, not active by default | Daily | <https://www.opensanctions.org/datasets/default/> |
-| US Consolidated Screening List (CSL) | Mapped, not active by default | Daily | <https://www.trade.gov/consolidated-screening-list> |
+1. **Create a case** for a person or organization and select the screening mode.
+2. **Screen policy-approved sources** using normalized aliases and PostgreSQL trigram similarity.
+3. **Investigate uncertain results** with structured agent workflows, OSINT leads, and registry context when integrations are available.
+4. **Review the evidence** in a three-column analyst workspace with source status, match explanations, risk signals, and a live audit log.
+5. **Close the case** only after analyst review, then generate a versioned JSON record and HTML reports tied to the case evidence.
 
-Important note:
+```mermaid
+flowchart LR
+    A["Entity intake"] --> B["Policy-scoped screening"]
+    B --> C["Explainable match candidates"]
+    C --> D["Agentic enrichment"]
+    D --> E["Deterministic risk rules"]
+    E --> F["Analyst review"]
+    F --> G["Versioned report + audit trail"]
 
-- the canonical source registry lives in `packages/connectors/src/sanctions/registry-data.json`
-- the active default policy lives in `packages/policy/src/config/ofac-demo-policy.v2.json`
-- broader UK / EU / UN coverage is discussed in the architecture docs, but it is not the default active screening scope in the current MVP path
-
-## What You Need
-
-- Node.js `24.x` or newer
-- `pnpm 10.x`
-- access to a PostgreSQL server
-- a `.env` file based on `.env.example`
-
-Optional keys unlock extra integrations, but they are not required to boot the app:
-
-- Tavily for OSINT enrichment
-- Gemini / Google Generative AI for deep investigation
-- Redis memory service for long-term memory features
-- Companies House / OpenCorporates keys for richer registry integrations
-
-## Quick Start
-
-```bash
-git clone <your-fork-or-repo-url>
-cd DD
-cp .env.example .env
-pnpm install
-pnpm dev
+    H["OFAC / BIS data"] --> B
+    I["Tavily / Gemini / registries"] --> D
+    J["Source coverage + evidence"] --> E
 ```
 
-Then open:
+## Why the implementation matters
 
-- web app: [http://127.0.0.1:3010](http://127.0.0.1:3010)
-- worker API: [http://127.0.0.1:4010](http://127.0.0.1:4010)
-
-`pnpm dev` now does the local bootstrap for you:
-
-1. generates the Prisma client
-2. creates the target database if it does not exist
-3. applies the Prisma schema
-4. starts the web app and worker together
-
-## Environment Variables
-
-Copy `.env.example` to `.env` and fill in what you need.
-
-### Required
-
-| Variable | Required | Purpose |
+| Engineering challenge | Implementation | Practical value |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | PostgreSQL connection string used by the web app, worker, and schema bootstrap. |
+| AI in a regulated workflow | Agents perform bounded research and return structured outputs; rules and analysts retain decision authority | Useful automation without hiding how a risk result was reached |
+| Noisy entity names | Alias normalization, token-order variants, fuzzy retrieval, and field-level match explanations | Finds plausible matches while showing analysts why each candidate appeared |
+| Incomplete external services | Optional integrations record an unavailable state and let the case reach review instead of crashing | The workflow stays operable and missing evidence stays visible |
+| Changing screening scope | Versioned policy files select active sources and risk bands | Source expansion becomes a controlled configuration change |
+| Audit and reproducibility | First-class findings, leads, coverage records, case events, and state-derived report hashes | Reviewers can reconstruct the evidence and decisions behind a case |
 
-Example:
+## Shipped capabilities
 
-```bash
-DATABASE_URL=postgresql://postgres@127.0.0.1:5432/aml_dd?schema=public
-```
+### Sanctions screening
 
-Notes:
+- Default `policy.v2` coverage for OFAC SDN, OFAC Consolidated, and the U.S. BIS Denied Persons List
+- Policy-controlled `policy.v3` path that also activates the U.S. Trade Consolidated Screening List
+- Snapshot-based OpenSanctions ingestion with checksums and source metadata
+- Person and organization matching with explainable scores, matched fields, conflicts, and missing data
+- Critical, high, low, and incomplete risk outcomes based on candidate state and source coverage
 
-- The database name must be present in the URL.
-- On local development, `pnpm dev` will create that database automatically if your Postgres user has permission.
-- The bootstrap step also attempts to enable the `pg_trgm` extension because matching depends on it.
+### Agentic investigation
 
-### Optional
+- Six coordinated specialist tools for entity enrichment, ownership, key persons, adverse media, sanctions reasoning, and narrative generation
+- Tavily search and extraction for evidence gathering
+- Optional Gemini deep-investigation loop with bounded tool steps
+- Heuristic fallbacks for supported tasks and explicit unavailable events where a safe fallback is not appropriate
+- Optional Redis-backed agent memory behind a separate integration boundary
 
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_APP_NAME` | UI label for the app shell. |
-| `WORKER_API_ORIGIN` | Override the worker API origin used by the web app. Leave blank for local development. |
-| `TAVILY_API_KEY` | Enables Tavily-backed OSINT search/extract flows. |
-| `TAVILY_PROJECT` | Optional Tavily project label. |
-| `TAVILY_RESEARCH_POLL_ATTEMPTS` | Optional Tavily polling override. |
-| `TAVILY_RESEARCH_POLL_DELAY_MS` | Optional Tavily polling delay override. |
-| `GEMINI_API_KEY` | Enables Google/Gemini-backed deep investigation. |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | Alternate Google key env name supported by the runtime. |
-| `AML_DD_AGENT_MODE` | Agent runtime mode. `auto` is the recommended local default. |
-| `AML_DD_AGENT_MODEL` | Optional override for the fast model. |
-| `AML_DD_AGENT_REASONING_MODEL` | Optional override for the reasoning model. |
-| `REDIS_MEMORY_BASE_URL` | Enables Redis-backed memory endpoints. |
-| `REDIS_MEMORY_BEARER_TOKEN` | Optional bearer token for the Redis memory service. |
-| `COMPANIES_HOUSE_API_KEY` | Enables richer Companies House registry lookups. |
-| `OPENCORPORATES_API_KEY` | Enables OpenCorporates-backed registry lookups. |
+### Analyst controls
 
-## Local Development Flow
+- Case queue and case-detail workspace
+- Live case-event stream and audit log
+- Verify, dismiss, and convert-to-finding review actions
+- Analyst-owned final risk decision and report unlock
+- Case archiving that preserves workflow state and history
 
-### One-command startup
+### Reports and evidence
 
-```bash
-pnpm dev
-```
+- Canonical case records across subjects, candidates, findings, source coverage, decisions, and events
+- Versioned JSON reports with deterministic SHA-256 state hashes
+- Internal HTML investigation and final reports
+- Stored source references and evidence tiers for review
 
-That command starts:
+## Architecture
 
-- `@aml-dd/web` on port `3010`
-- `@aml-dd/worker` on port `4010`
-
-### If you only want the database bootstrap
-
-```bash
-pnpm bootstrap
-```
-
-or
-
-```bash
-pnpm db:prepare
-```
-
-### If you want to run each app separately
-
-```bash
-pnpm dev:web
-pnpm dev:worker
-```
-
-## Repository Layout
+SancTrust is a TypeScript monorepo with a separate analyst interface and workflow worker.
 
 ```text
 apps/
-  web/       Next.js analyst UI
-  worker/    worker loop + local HTTP API
+  web/          Next.js analyst interface and API proxy
+  worker/       Workflow runner, screening jobs, investigation, and reports
 
 packages/
-  agents/      agent runtime helpers
-  connectors/  external data integrations
-  contracts/   shared schemas and types
-  db/          Prisma schema, repositories, and DB bootstrap
-  matching/    sanctions matching logic
-  memory/      Redis memory client
-  policy/      source-activation and risk-policy config
-  workflow/    workflow phases and transitions
+  agents/       Structured AI tasks and guarded fallbacks
+  connectors/   Sanctions, OSINT, registry, and memory integrations
+  contracts/    Shared domain schemas and types
+  db/           Prisma persistence and repositories
+  matching/     Entity normalization, retrieval, and candidate assessment
+  policy/       Versioned source activation and risk rules
+  workflow/     Phases, transitions, and analyst-review controls
 
 python/
-  ingestion/   ingestion utilities for fixtures and source sync
+  ingestion/    Reproducible sanctions fixture downloads
 ```
 
-## Common Commands
+Core stack: Next.js, React, TypeScript, PostgreSQL, Prisma, Vitest, Vercel AI SDK, Gemini, Tavily, and Redis.
+
+## Verification
+
+The test suite covers the boundaries most likely to fail in a regulated agent workflow:
+
+- sanctions-name variants and golden source-activation cases
+- agent output schemas and heuristic fallbacks
+- review gates, idempotency, and graceful degradation
+- OSINT and ownership flows
+- report generation, persistence, and API routes
+
+Run the full local checks:
 
 ```bash
-pnpm dev
-pnpm bootstrap
-pnpm db:prepare
-pnpm db:push
-pnpm db:generate
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
 ```
 
-## What Works Without Optional API Keys
+Integration tests create temporary PostgreSQL databases, so `pnpm test` needs access to a writable PostgreSQL server.
 
-The app can still run with only `DATABASE_URL` configured.
+## Run locally
 
-Without optional keys:
-
-- the web app and worker still boot
-- case creation and case review still work
-- database-backed workflow records still work
-- Tavily-backed endpoints report that the integration is unavailable
-- deep investigation is skipped when Gemini credentials are absent
-- Redis memory endpoints report unavailable when memory is not configured
-
-This makes local UI and workflow development possible even before integration keys are available.
-
-## Troubleshooting
-
-### `pnpm dev` fails while creating or migrating the database
-
-Check:
-
-- `DATABASE_URL` points to a reachable PostgreSQL server
-- the user in `DATABASE_URL` can create the target database, or the database already exists
-- the database user can enable `pg_trgm`, or the extension is already installed
-
-If your managed Postgres provider does not allow `CREATE DATABASE` or `CREATE EXTENSION`, create the database and enable `pg_trgm` once from the provider side, then rerun `pnpm dev`.
-
-### Web app cannot reach the worker
-
-For local development, the default worker API origin is `http://127.0.0.1:4010`.
-
-Only set `WORKER_API_ORIGIN` if you intentionally want the web app to talk to a different worker instance.
-
-### Optional integrations show as unavailable
-
-That is expected when the corresponding keys are blank. Add the relevant env vars and restart `pnpm dev`.
-
-## Validation
-
-After setup, these are the main validation commands:
+Requirements: Node.js 24+, pnpm 10+, and PostgreSQL.
 
 ```bash
-pnpm lint
-pnpm typecheck
-pnpm test
+git clone https://github.com/ashkanrdn/Sanctions-Screener.git
+cd Sanctions-Screener
+cp .env.example .env
+pnpm install
+pnpm db:generate
+pnpm db:push
+pnpm dev
 ```
 
-Note: the current test suite creates temporary PostgreSQL databases during integration tests, so running `pnpm test` still expects access to a local or otherwise writable PostgreSQL server.
+Open the analyst app at [http://127.0.0.1:3010](http://127.0.0.1:3010). The worker API runs at [http://127.0.0.1:4010](http://127.0.0.1:4010).
 
-## Additional Docs
+Only `DATABASE_URL` is required for the core workflow. Optional keys enable Tavily research, Gemini investigation, Redis memory, Companies House, and OpenCorporates.
 
-- Architecture and workflow baseline: `docs/purring-inventing-pine-revised.md`
-- Rebased implementation plan: `docs/aml-dd-mvp-implementation-plan-rebased.md`
-- Historical OMX plan artifacts: `.omx/plans/`
+## Project status
+
+This is an award-winning hackathon MVP and engineering prototype, not a production compliance decision engine. The current default screening policy is U.S.-focused. Broader jurisdiction coverage, production data licensing, identity controls, and compliance validation remain deployment work.
+
+## Further reading
+
+- [Architecture and workflow baseline](docs/purring-inventing-pine-revised.md)
+- [Implementation plan and verification matrix](docs/aml-dd-mvp-implementation-plan-rebased.md)
+- [Hackathon presentation source](docs/sanctrust-hackathon-deck.html)
